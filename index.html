@@ -1,401 +1,259 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>English Duo Academy</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#10101c;color:#fff;font-family:Arial,sans-serif}
-header{text-align:center;padding:22px;background:#1c1c30}
-h1{color:#a78bfa;margin-bottom:5px}
-h2{word-break:break-word}
-main{max-width:750px;margin:auto;padding:16px}
-.card{background:#202039;padding:18px;border-radius:14px;margin:15px 0}
-input,textarea{width:100%;padding:13px;margin:8px 0;background:#111;color:white;border:1px solid #555;border-radius:8px}
-button{background:#8b5cf6;color:white;border:0;border-radius:8px;padding:10px 15px;margin:5px 5px 5px 0;cursor:pointer;font-size:14px}
-button:hover{background:#7c3aed}
-button:disabled{opacity:.5;cursor:not-allowed}
-.secondary-btn{background:#374151}
-.secondary-btn:hover{background:#4b5563}
-.small{color:#c4c4d5;font-size:14px}
-.hidden{display:none}
-.lesson{padding:14px 0;border-bottom:1px solid #444}
-.lesson:last-child{border-bottom:none}
-.answer{display:block;width:100%;text-align:left;margin-bottom:8px}
-.lesson-box{background:#161628;padding:15px;border-radius:10px;margin:15px 0;line-height:1.6}
-</style>
-</head>
-<body>
-
-<header>
-<h1>English Duo Academy</h1>
-<p>Learn English. Build Confidence.</p>
-</header>
-
-<main>
-<!-- Login / Signup Section -->
-<section id="auth" class="card">
-<h2>Welcome Students 👋</h2>
-<p class="small">Create your account or log in.</p>
-<input id="email" type="email" placeholder="Email address">
-<input id="password" type="password" placeholder="Password (minimum 6 characters)">
-<button onclick="signup()">Create Account</button>
-<button onclick="login()">Login</button>
-<p id="message" class="small"></p>
-</section>
-
-<!-- Main Dashboard -->
-<section id="dashboard" class="hidden">
-<div class="card">
-<h2 id="welcome">My Dashboard</h2>
-<p>Keep learning and improving every day!</p>
-<button class="secondary-btn" onclick="logout()">Logout</button>
-</div>
-
-<!-- Lesson Reader View (Hidden by default) -->
-<div id="lessonViewer" class="card hidden">
-<button class="secondary-btn" onclick="closeLesson()">← Back to Lessons</button>
-<h2 id="viewerTitle" style="color:#a78bfa;margin-top:15px;"></h2>
-<p id="viewerDesc" class="small"></p>
-<div id="viewerContent" class="lesson-box"></div>
-<button id="viewerCompleteBtn">Mark Complete</button>
-</div>
-
-<!-- Lessons List -->
-<div id="lessonsCard" class="card">
-<h2>📚 English Lessons</h2>
-<p id="progress" class="small"></p>
-<div id="lessons"></div>
-</div>
-
-<!-- Writing Practice -->
-<div class="card">
-<h2>✍️ Writing Practice</h2>
-<textarea id="writing" rows="5" placeholder="Write your English sentences here..."></textarea>
-<button onclick="saveWriting()">Save Writing</button>
-<p id="writingMessage" class="small"></p>
-</div>
-
-<!-- Quiz -->
-<div class="card">
-<h2>🧠 English Quiz</h2>
-<p id="question"></p>
-<div id="answers"></div>
-<p id="quizResult"></p>
-<button onclick="nextQuestion()">Next Question</button>
-</div>
-</section>
-</main>
-
-<script>
-const SUPABASE_URL = "https://cxwodnxnnxzftslsibwc.supabase.co";
-const SUPABASE_KEY = "sb_publishable_yrxP8hN5TUVXJ61uHFtkkA_OqxpTgoc";
-
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-let currentUser = null;
-let completedLessons = [];
-let currentQuestion = 0;
-let answered = false;
-
-// हर लेसन का नाम, विवरण और अंदर का कंटेंट
 const lessonData = [
   {
-    title: "Greetings",
-    desc: "Learn hello, good morning, goodbye and introductions.",
-    content: "<b>Common Greetings:</b><br>• Hello / Hi (नमस्ते)<br>• Good morning (सुप्रभात)<br>• How are you? (आप कैसे हैं?)<br>• Nice to meet you! (आपसे मिलकर अच्छा लगा)<br><br><b>Example:</b><br><i>'Hi, my name is Rahul. Nice to meet you!'</i>"
+    title: "Greetings & Introductions",
+    desc: "Learn how to greet people formally and informally and introduce yourself naturally.",
+    notes: "दिन के समय के अनुसार अभिवादन बदलता है: सुबह 12 बजे तक <b>Good morning</b>, दोपहर 12 से शाम 5 बजे तक <b>Good afternoon</b>, और शाम 5 बजे के बाद <b>Good evening</b>। सोने से पहले या विदा लेते समय रात में <b>Good night</b> कहते हैं।",
+    phrases: [
+      { en: "Hello! How are you doing today?", hi: "नमस्ते! आज आप कैसे हैं?" },
+      { en: "Good morning! I hope you slept well.", hi: "सुप्रभात! उम्मीद है आपकी नींद अच्छी हुई।" },
+      { en: "Hi, my name is Aarav. Nice to meet you!", hi: "हाय, मेरा नाम आरव है। आपसे मिलकर अच्छा लगा!" },
+      { en: "I'm doing great, thanks for asking.", hi: "मैं बढ़िया हूँ, पूछने के लिए धन्यवाद।" },
+      { en: "Where are you from originally?", hi: "आप मूल रूप से कहाँ से हैं?" },
+      { en: "See you later! Have a safe trip.", hi: "बाद में मिलते हैं! सुरक्षित यात्रा करें।" }
+    ],
+    dialogue: "<b>Aarav:</b> Good morning, Priya! How are you today?<br><b>Priya:</b> Good morning! I'm doing well, thank you. How about you?<br><b>Aarav:</b> I'm great too. By the way, I don't think we've met—I'm Aarav.<br><b>Priya:</b> Nice to meet you, Aarav! I'm Priya.",
+    speak: "Good morning! Nice to meet you.",
+    questions: [
+      { q: "1. What do you say at 8:00 PM when greeting someone?", options: ["Good morning", "Good evening", "Good afternoon"], correct: 1 },
+      { q: "2. What is a natural reply to 'How are you?'", options: ["I'm doing great, thanks!", "My name is book.", "Yesterday morning."], correct: 0 }
+    ]
   },
   {
-    title: "Daily English",
-    desc: "Learn common English words used every day.",
-    content: "<b>Useful Daily Phrases:</b><br>• Excuse me (माफ़ कीजिए)<br>• Thank you so much (बहुत-बहुत धन्यवाद)<br>• I don't understand (मुझे समझ नहीं आया)<br>• Could you please help me? (क्या आप मेरी मदद कर सकते हैं?)"
+    title: "Daily English Essentials",
+    desc: "High-frequency sentences used in everyday life, markets, classes, and conversations.",
+    notes: "रोज़मर्रा की बातचीत में विनम्रता दिखाने के लिए <b>Excuse me</b>, <b>Could you please...</b> और <b>I'm sorry to bother you</b> जैसे शब्दों का प्रयोग करें।",
+    phrases: [
+      { en: "Excuse me, could you help me with this?", hi: "माफ़ कीजिए, क्या आप इसमें मेरी मदद कर सकते हैं?" },
+      { en: "I'm sorry, I didn't catch that.", hi: "माफ़ कीजिए, मुझे वह बात ठीक से सुनाई नहीं दी।" },
+      { en: "Could you speak a bit slower, please?", hi: "कृपया थोड़ा धीरे बोल सकते हैं?" },
+      { en: "Thank you so much for your time.", hi: "आपके समय के लिए बहुत-बहुत धन्यवाद।" },
+      { en: "No problem at all! Happy to help.", hi: "कोई बात नहीं! मदद करके खुशी हुई।" },
+      { en: "Let me check and get back to you.", hi: "मैं देखता हूँ और आपको बताता हूँ।" }
+    ],
+    dialogue: "<b>Riya:</b> Excuse me, could you tell me where the bus stop is?<br><b>Man:</b> Sure! Go straight and turn left at the bank.<br><b>Riya:</b> Sorry, could you repeat that a little slower?<br><b>Man:</b> No problem! Go straight, then turn left.",
+    speak: "Could you speak a bit slower, please?",
+    questions: [
+      { q: "1. If someone speaks too fast, what should you say?", options: ["Could you speak slower, please?", "You are fast.", "Stop talking."], correct: 0 },
+      { q: "2. What does 'No problem at all' mean?", options: ["Big trouble", "You're welcome / It's fine", "I don't know"], correct: 1 }
+    ]
   },
   {
-    title: "Basic Grammar",
-    desc: "Understand nouns, pronouns and verbs.",
-    content: "<b>3 Building Blocks:</b><br>• <b>Noun (संज्ञा):</b> Person, place, or thing (e.g., Rahul, Delhi, Book)<br>• <b>Pronoun (सर्वनाम):</b> Replaces a noun (e.g., He, She, It, They)<br>• <b>Verb (क्रिया):</b> Action word (e.g., Run, Eat, Speak)"
+    title: "Basic Grammar Foundations",
+    desc: "Master Nouns, Pronouns, Verbs, and Adjectives to build accurate sentences.",
+    notes: "अंग्रेज़ी वाक्य बनाने के लिए <b>Subject + Verb + Object</b> का क्रम समझें: <b>Noun</b> (नाम), <b>Pronoun</b> (सर्वनाम), <b>Verb</b> (क्रिया), और <b>Adjective</b> (विशेषण)।",
+    phrases: [
+      { en: "Noun: This city has many parks.", hi: "संज्ञा: इस शहर में कई पार्क हैं।" },
+      { en: "Pronoun: They practice English every evening.", hi: "सर्वनाम: वे हर शाम अंग्रेज़ी का अभ्यास करते हैं।" },
+      { en: "Verb: She writes notes in her diary.", hi: "क्रिया: वह अपनी डायरी में नोट्स लिखती है।" },
+      { en: "Adjective: He is a very hardworking student.", hi: "विशेषण: वह बहुत मेहनती छात्र है।" },
+      { en: "Subject + Verb: Birds fly in the sky.", hi: "कर्ता + क्रिया: पक्षी आकाश में उड़ते हैं।" },
+      { en: "Complete sentence: We enjoy learning new words.", hi: "पूरा वाक्य: हमें नए शब्द सीखना अच्छा लगता है।" }
+    ],
+    dialogue: "<b>Teacher:</b> Rohan, what is the verb in 'Rohan reads books'?<br><b>Rohan:</b> 'Reads' is the verb, ma'am.<br><b>Teacher:</b> Correct! And what is 'books'?<br><b>Rohan:</b> 'Books' is a plural noun.",
+    speak: "We enjoy learning new words.",
+    questions: [
+      { q: "1. Which word is an adjective in 'She has a bright idea'?", options: ["bright", "has", "She"], correct: 0 },
+      { q: "2. Which word is a pronoun?", options: ["School", "They", "Jump"], correct: 1 }
+    ]
   },
   {
-    title: "Present Tense",
-    desc: "Talk about your daily activities.",
-    content: "<b>Simple Present Tense:</b> Used for habits and daily routines.<br><br><b>Examples:</b><br>• I wake up at 7 AM.<br>• She goes to school every day.<br>• We play cricket on Sundays."
+    title: "Present Tense (Habits & Facts)",
+    desc: "Describe daily routines, habits, and general truths clearly.",
+    notes: "रोज़ की आदतों और सच्ची बातों के लिए <b>Simple Present Tense</b> लगता है। <b>He, She, It</b> के साथ क्रिया में <b>-s/-es</b> लगता है।",
+    phrases: [
+      { en: "I wake up early and drink a glass of water.", hi: "मैं जल्दी उठता हूँ और एक गिलास पानी पीता हूँ।" },
+      { en: "He drinks tea every morning at seven.", hi: "वह हर सुबह सात बजे चाय पीता है।" },
+      { en: "She studies English for forty minutes daily.", hi: "वह रोज़ चालीस मिनट अंग्रेज़ी पढ़ती है।" },
+      { en: "They play football together on weekends.", hi: "वे सप्ताहांत में साथ फ़ुटबॉल खेलते हैं।" },
+      { en: "Water boils at one hundred degrees Celsius.", hi: "पानी सौ डिग्री सेल्सियस पर उबलता है।" },
+      { en: "I don't eat junk food on weekdays.", hi: "मैं कार्यदिवसों में जंक फ़ूड नहीं खाता।" }
+    ],
+    dialogue: "<b>Kabir:</b> What do you do after school?<br><b>Meera:</b> First I rest for twenty minutes, then I do my homework.<br><b>Kabir:</b> Does your brother help you?<br><b>Meera:</b> Yes, he explains tough topics to me.",
+    speak: "She studies English for forty minutes daily.",
+    questions: [
+      { q: "1. Choose the right form: 'She ___ coffee every morning.'", options: ["drink", "drinks", "drinking"], correct: 1 },
+      { q: "2. Choose the negative sentence:", options: ["I no like tea.", "I don't like tea.", "I not like tea."], correct: 1 }
+    ]
   },
   {
-    title: "Past Tense",
-    desc: "Describe things that happened yesterday.",
-    content: "<b>Simple Past Tense:</b> Used for completed actions.<br><br><b>Examples:</b><br>• I went to the market yesterday. (Go → Went)<br>• She watched a movie last night.<br>• They studied English."
+    title: "Past Tense (Events & Stories)",
+    desc: "Talk about yesterday, last week, and past experiences accurately.",
+    notes: "बीती हुई बातों के लिए <b>Simple Past Tense</b> आता है (जैसे: <b>go → went, buy → bought, see → saw</b>)।",
+    phrases: [
+      { en: "I visited my grandparents last Sunday.", hi: "मैं पिछले रविवार अपने दादा-दादी से मिलने गया था।" },
+      { en: "We watched an inspiring movie yesterday night.", hi: "हमने कल रात एक प्रेरणादायक फिल्म देखी।" },
+      { en: "She bought two notebooks from the store.", hi: "उसने दुकान से दो कॉपियाँ खरीदीं।" },
+      { en: "They arrived on time for the meeting.", hi: "वे मीटिंग के लिए समय पर पहुँचे।" },
+      { en: "I didn't understand the first question.", hi: "मुझे पहला प्रश्न समझ नहीं आया।" },
+      { en: "Did you finish your work yesterday?", hi: "क्या तुमने कल अपना काम पूरा कर लिया था?" }
+    ],
+    dialogue: "<b>Ananya:</b> Did you go to the library yesterday?<br><b>Dev:</b> Yes, I went there in the afternoon.<br><b>Ananya:</b> What book did you borrow?<br><b>Dev:</b> I borrowed a book on spoken English.",
+    speak: "I visited my grandparents last Sunday.",
+    questions: [
+      { q: "1. What is the past tense of 'buy'?", options: ["Buyed", "Bought", "Buying"], correct: 1 },
+      { q: "2. How do you ask a past question with 'you'?", options: ["Did you go there?", "Do you went there?", "Are you go there?"], correct: 0 }
+    ]
   },
   {
-    title: "Future Tense",
-    desc: "Talk about tomorrow and future plans.",
-    content: "<b>Simple Future Tense:</b> Use 'will' + base verb.<br><br><b>Examples:</b><br>• I will call you tomorrow.<br>• We will learn fluent English.<br>• She will visit India next month."
+    title: "Future Tense (Plans & Predictions)",
+    desc: "Express future plans, promises, and expectations in English.",
+    notes: "भविष्य की योजनाओं और वादों के लिए <b>will + verb</b> या <b>going to + verb</b> का उपयोग करें।",
+    phrases: [
+      { en: "I will call you as soon as I reach home.", hi: "घर पहुँचते ही मैं तुम्हें फ़ोन करूँगा।" },
+      { en: "We are going to practice speaking every day.", hi: "हम रोज़ बोलने का अभ्यास करने जा रहे हैं।" },
+      { en: "She will join the class tomorrow morning.", hi: "वह कल सुबह क्लास जॉइन करेगी।" },
+      { en: "It will probably rain later this evening.", hi: "शायद आज शाम बाद में बारिश होगी।" },
+      { en: "I promise I won't be late again.", hi: "मैं वादा करता हूँ कि दोबारा देर नहीं होगी।" },
+      { en: "What are your plans for next month?", hi: "अगले महीने के लिए आपकी क्या योजनाएँ हैं?" }
+    ],
+    dialogue: "<b>Siddharth:</b> Are you going to attend the workshop tomorrow?<br><b>Neha:</b> Yes, I will be there by 10 AM.<br><b>Siddharth:</b> Great! We will sit together and take notes.",
+    speak: "We are going to practice speaking every day.",
+    questions: [
+      { q: "1. Which sentence talks about a future plan?", options: ["I am going to study tonight.", "I studied last night.", "I study every day."], correct: 0 },
+      { q: "2. What is the short form of 'will not'?", options: ["willn't", "won't", "wasn't"], correct: 1 }
+    ]
   },
   {
-    title: "Questions",
-    desc: "Learn how to ask questions in English.",
-    content: "<b>Wh- Questions:</b><br>• <b>What</b> is your name?<br>• <b>Where</b> do you live?<br>• <b>Why</b> are you learning English?<br>• <b>How</b> can I improve?"
+    title: "Asking Smart Questions",
+    desc: "Use WH-words and Yes/No questions to keep conversations flowing.",
+    notes: "<b>What, Where, When, Why, Who, How</b> से स्पष्ट सवाल पूछें और बातचीत को आगे बढ़ाएँ।",
+    phrases: [
+      { en: "What helped you improve your English?", hi: "किस चीज़ से आपको अपनी अंग्रेज़ी सुधारने में मदद मिली?" },
+      { en: "Where do you usually practice speaking?", hi: "आप आमतौर पर बोलने का अभ्यास कहाँ करते हैं?" },
+      { en: "When is your next test or exam?", hi: "आपका अगला टेस्ट या परीक्षा कब है?" },
+      { en: "Why did you choose this topic?", hi: "आपने यह विषय क्यों चुना?" },
+      { en: "How can I say this more politely?", hi: "मैं इसे और अधिक विनम्रता से कैसे कह सकता हूँ?" },
+      { en: "Can you give me one more example?", hi: "क्या आप मुझे एक और उदाहरण दे सकते हैं?" }
+    ],
+    dialogue: "<b>Student:</b> How can I remember new vocabulary faster?<br><b>Mentor:</b> Try using each new word in two sentences today.<br><b>Student:</b> What if I forget the word tomorrow?<br><b>Mentor:</b> Review it quickly before sleeping.",
+    speak: "Can you give me one more example?",
+    questions: [
+      { q: "1. Which question word asks for a reason?", options: ["Where", "Why", "When"], correct: 1 },
+      { q: "2. Which question word asks about a method or manner?", options: ["How", "Who", "Which"], correct: 0 }
+    ]
   },
   {
     title: "Feelings & Personality",
-    desc: "Learn happy, awkward, introvert and confident.",
-    content: "<b>Vocabulary:</b><br>• <b>Confident:</b> Sure of yourself (आत्मविश्वासी)<br>• <b>Awkward:</b> Uncomfortable or shy (अजीब/संकोची)<br>• <b>Introvert:</b> Someone who prefers quiet time alone."
+    desc: "Describe emotions, moods, and personality traits accurately.",
+    notes: "<b>Confident</b> (आत्मविश्वासी), <b>awkward</b> (अजीब/संकोची), और <b>introvert</b> (शांत स्वभाव वाला) जैसे शब्दों का सही अर्थ समझें।",
+    phrases: [
+      { en: "I feel much more confident speaking now.", hi: "अब बोलते समय मुझे काफ़ी अधिक आत्मविश्वास महसूस होता है।" },
+      { en: "It felt a bit awkward at first, then got easy.", hi: "शुरू में थोड़ा अजीब लगा, फिर आसान हो गया।" },
+      { en: "An introvert often recharges best in quiet time.", hi: "एक अंतर्मुखी व्यक्ति अक्सर शांत समय में तरोताज़ा होता है।" },
+      { en: "She is friendly and extroverted in group talks.", hi: "वह समूह की बातों में मिलनसार और बहिर्मुखी है।" },
+      { en: "I'm excited to start this new challenge.", hi: "मैं इस नई चुनौती को शुरू करने के लिए उत्साहित हूँ।" },
+      { en: "Take a deep breath and stay calm.", hi: "गहरी साँस लें और शांत रहें।" }
+    ],
+    dialogue: "<b>Arjun:</b> I feel awkward speaking English in front of others.<br><b>Tara:</b> That's normal! Even confident speakers made mistakes at first.<br><b>Arjun:</b> Thanks, that makes me feel motivated.",
+    speak: "I feel much more confident speaking now.",
+    questions: [
+      { q: "1. What does 'awkward' often mean in a social situation?", options: ["Uncomfortable or clumsy", "Very angry", "Extremely rich"], correct: 0 },
+      { q: "2. Who usually prefers quieter or smaller settings?", options: ["An introvert", "A dictionary", "A calendar"], correct: 0 }
+    ]
   },
   {
-    title: "Gen Z Slang",
-    desc: "Understand casual English expressions.",
-    content: "<b>Modern Slang:</b><br>• <b>No cap:</b> No lie / For real (सच में)<br>• <b>Vibe:</b> Mood or feeling<br>• <b>Bet:</b> Okay / Agreed"
+    title: "Gen Z Slang & Casual Talk",
+    desc: "Understand modern everyday slang used in informal chats and videos.",
+    notes: "<b>No cap</b> (सच में), <b>vibe</b> (माहौल), और <b>bet</b> (पक्का/ठीक है) का उपयोग केवल अनौपचारिक बातचीत में करें।",
+    phrases: [
+      { en: "This app is super helpful, no cap!", hi: "यह ऐप सच में बहुत मददगार है!" },
+      { en: "The study group has a really positive vibe.", hi: "स्टडी ग्रुप का माहौल वाकई बहुत सकारात्मक है।" },
+      { en: "Let's review for ten minutes. Bet!", hi: "दस मिनट रिवीज़न करते हैं। पक्का!" },
+      { en: "I'm lowkey nervous about the presentation.", hi: "मुझे प्रेजेंटेशन को लेकर थोड़ी घबराहट हो रही है।" },
+      { en: "That explanation was straight fire.", hi: "वह समझाना एकदम शानदार था।" },
+      { en: "Keep it real and stay consistent.", hi: "असली बने रहो और निरंतरता बनाए रखो।" }
+    ],
+    dialogue: "<b>Zoya:</b> Bro, did you finish the quiz?<br><b>Sam:</b> Yeah, got almost all of them right, no cap.<br><b>Zoya:</b> Bet! Let's do the writing task next.",
+    speak: "This app is super helpful, no cap!",
+    questions: [
+      { q: "1. What does 'No cap' mean in casual slang?", options: ["No lie / For real", "No hat", "No time"], correct: 0 },
+      { q: "2. Where should you avoid using slang?", options: ["In formal interviews or exams", "With close friends", "In casual chats"], correct: 0 }
+    ]
   },
   {
-    title: "Humour",
-    desc: "Learn jokes and funny expressions.",
-    content: "<b>Funny Idioms:</b><br>• <b>Break a leg:</b> Good luck!<br>• <b>Piece of cake:</b> Something very easy.<br><i>'The English test was a piece of cake!'</i>"
+    title: "Humour, Idioms & Lighthearted Talk",
+    desc: "Learn idioms whose meaning is different from individual words.",
+    notes: "<b>Piece of cake</b> (बहुत आसान काम) और <b>Break a leg</b> (शुभकामनाएँ) जैसे मुहावरों का अर्थ शब्दशः नहीं होता।",
+    phrases: [
+      { en: "Good luck on your test! Break a leg!", hi: "टेस्ट के लिए शुभकामनाएँ! (ऑल द बेस्ट!)" },
+      { en: "Once you practice, tenses are a piece of cake.", hi: "अभ्यास के बाद टेंस बहुत आसान हो जाते हैं।" },
+      { en: "I'm feeling a bit under the weather today.", hi: "आज मेरी तबीयत थोड़ी नासाज़/ठीक नहीं है।" },
+      { en: "Don't spill the beans about the surprise!", hi: "सरप्राइज़ का राज़ मत खोलना!" },
+      { en: "Let's hit the books before the exam.", hi: "परीक्षा से पहले मन लगाकर पढ़ाई शुरू करते हैं।" },
+      { en: "You hit the nail on the head!", hi: "आपने एकदम सही बात कही!" }
+    ],
+    dialogue: "<b>Kabir:</b> I'm worried about my English speaking test.<br><b>Nisha:</b> You've practiced every day—it'll be a piece of cake! Break a leg!<br><b>Kabir:</b> Haha, thanks for the boost!",
+    speak: "You hit the nail on the head!",
+    questions: [
+      { q: "1. What does 'a piece of cake' mean?", options: ["Something very easy", "A sweet dessert", "A difficult task"], correct: 0 },
+      { q: "2. What does 'under the weather' usually mean?", options: ["Feeling slightly unwell", "Looking at clouds", "Wearing a coat"], correct: 0 }
+    ]
   },
   {
-    title: "Natural English",
-    desc: "Practice natural everyday sentences.",
-    content: "<b>Sound More Natural:</b><br>• Instead of <i>'I am very tired'</i> → Say <i>'I'm exhausted.'</i><br>• Instead of <i>'I don't know'</i> → Say <i>'I have no idea.'</i>"
+    title: "Natural English Upgrades",
+    desc: "Replace stiff or word-for-word sentences with natural expressions.",
+    notes: "<i>'I am very tired'</i> के बजाय <b>I'm exhausted</b> और <i>'I don't know'</i> के बजाय <b>I have no idea</b> बोलना अधिक स्वाभाविक है।",
+    phrases: [
+      { en: "Instead of 'I am very tired' → Say 'I'm exhausted.'", hi: "मैं बहुत थका हुआ हूँ।" },
+      { en: "Instead of 'I don't know' → Say 'I have no idea.'", hi: "मुझे कोई अंदाज़ा नहीं है।" },
+      { en: "Instead of 'Wait a second' → Say 'Hang on a minute.'", hi: "एक मिनट रुकिए।" },
+      { en: "Instead of 'I agree' → Say 'I couldn't agree more.'", hi: "मैं आपसे पूरी तरह सहमत हूँ।" },
+      { en: "Instead of 'Very important' → Say 'Crucial.'", hi: "बेहद महत्वपूर्ण।" },
+      { en: "Instead of 'Start now' → Say 'Let's get started.'", hi: "आइए शुरू करते हैं।" }
+    ],
+    dialogue: "<b>Rohan:</b> Are you ready to start the practice session?<br><b>Meera:</b> Hang on a minute, let me grab my notebook.<br><b>Rohan:</b> Sure, let's get started once you're ready.",
+    speak: "I couldn't agree more.",
+    questions: [
+      { q: "1. Which phrase naturally means 'I completely agree'?", options: ["I couldn't agree more.", "I am agree full.", "I have agreement yes."], correct: 0 },
+      { q: "2. Which word means 'extremely important'?", options: ["Crucial", "Tiny", "Late"], correct: 0 }
+    ]
   },
   {
-    title: "Fluent Conversation",
-    desc: "Practice complete conversations.",
-    content: "<b>Sample Dialogue:</b><br><b>A:</b> Hey! How was your weekend?<br><b>B:</b> It was great! I just relaxed and read a book. What about you?<br><b>A:</b> Pretty good, I practiced speaking English!"
-  }
-];
-
-const quiz = [
-  {q:"What does awkward mean?",a:["Uncomfortable","Very happy","Very hungry"],correct:0},
-  {q:"Choose the correct sentence.",a:["She go to school.","She goes to school.","She going school."],correct:1},
-  {q:"What does confident mean?",a:["Afraid","Sure of yourself","Sleepy"],correct:1},
-  {q:"What is the past tense of go?",a:["Goed","Gone","Went"],correct:2},
-  {q:"What is an introvert?",a:["Someone who often prefers quieter or smaller social settings","A food","A subject"],correct:0}
-];
-
-function showMessage(text){
-  document.getElementById("message").textContent = text;
-}
-
-async function signup(){
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  if(!email || password.length < 6){
-    showMessage("Enter a valid email and password of at least 6 characters.");
-    return;
-  }
-
-  showMessage("Creating account...");
-  const {data, error} = await db.auth.signUp({email, password});
-
-  if(error){ showMessage(error.message); return; }
-
-  if(data.session){
-    await openDashboard(data.session.user);
-  } else {
-    showMessage("Account created! Check your email for a confirmation link, then log in.");
-  }
-}
-
-async function login(){
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  if(!email || !password){
-    showMessage("Enter your email and password.");
-    return;
-  }
-
-  showMessage("Logging in...");
-  const {data, error} = await db.auth.signInWithPassword({email, password});
-
-  if(error){ showMessage(error.message); return; }
-  await openDashboard(data.user);
-}
-
-async function logout(){
-  await db.auth.signOut();
-  currentUser = null;
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("auth").classList.remove("hidden");
-  showMessage("You have logged out.");
-}
-
-async function openDashboard(user){
-  currentUser = user;
-  document.getElementById("auth").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-  document.getElementById("welcome").textContent = "Welcome, " + user.email;
-  await loadLessons();
-  await loadWriting();
-  showQuestion();
-}
-
-async function loadLessons(){
-  const {data, error} = await db.from("eda_lesson_completions")
-    .select("lesson_number")
-    .eq("user_id", currentUser.id);
-
-  if(error){
-    document.getElementById("lessons").textContent = error.message;
-    return;
-  }
-
-  completedLessons = (data || []).map(x => x.lesson_number);
-  renderLessonsList();
-}
-
-function renderLessonsList(){
-  document.getElementById("progress").textContent =
-    completedLessons.length + " of 12 lessons completed";
-
-  const area = document.getElementById("lessons");
-  area.innerHTML = "";
-
-  lessonData.forEach((lesson, index) => {
-    const number = index + 1;
-    const done = completedLessons.includes(number);
-
-    const div = document.createElement("div");
-    div.className = "lesson";
-
-    const title = document.createElement("h3");
-    title.textContent = number + ". " + lesson.title;
-    title.style.marginBottom = "6px";
-
-    const description = document.createElement("p");
-    description.className = "small";
-    description.textContent = lesson.desc;
-
-    // लेसन खोलने का बटन
-    const openBtn = document.createElement("button");
-    openBtn.textContent = "Open Lesson 📖";
-    openBtn.onclick = () => openLesson(number);
-
-    // कम्पलीट मार्क करने का बटन
-    const completeBtn = document.createElement("button");
-    completeBtn.className = "secondary-btn";
-    completeBtn.textContent = done ? "Completed ✓" : "Mark Complete";
-    completeBtn.disabled = done;
-    completeBtn.onclick = () => completeLesson(number);
-
-    div.append(title, description, openBtn, completeBtn);
-    area.appendChild(div);
-  });
-}
-
-// लेसन खोलने का फंक्शन
-function openLesson(number){
-  const lesson = lessonData[number - 1];
-  const done = completedLessons.includes(number);
-
-  document.getElementById("lessonsCard").classList.add("hidden");
-  document.getElementById("lessonViewer").classList.remove("hidden");
-
-  document.getElementById("viewerTitle").textContent = number + ". " + lesson.title;
-  document.getElementById("viewerDesc").textContent = lesson.desc;
-  document.getElementById("viewerContent").innerHTML = lesson.content;
-
-  const btn = document.getElementById("viewerCompleteBtn");
-  btn.textContent = done ? "Completed ✓" : "Mark Complete";
-  btn.disabled = done;
-  btn.onclick = () => completeLesson(number, true);
-}
-
-// वापस लेसन लिस्ट पर जाने का फंक्शन
-function closeLesson(){
-  document.getElementById("lessonViewer").classList.add("hidden");
-  document.getElementById("lessonsCard").classList.remove("hidden");
-}
-
-async function completeLesson(number, fromViewer = false){
-  if(completedLessons.includes(number)) return;
-
-  const {error} = await db.from("eda_lesson_completions")
-    .insert({user_id: currentUser.id, lesson_number: number});
-
-  if(error){
-    alert("Could not save lesson: " + error.message);
-    return;
-  }
-
-  completedLessons.push(number);
-  renderLessonsList();
-
-  if(fromViewer){
-    const btn = document.getElementById("viewerCompleteBtn");
-    btn.textContent = "Completed ✓";
-    btn.disabled = true;
-  }
-}
-
-async function saveWriting(){
-  const content = document.getElementById("writing").value;
-
-  const {error} = await db.from("eda_writing_practice").upsert({
-    user_id: currentUser.id,
-    content: content,
-    updated_at: new Date().toISOString()
-  });
-
-  document.getElementById("writingMessage").textContent =
-    error ? "Could not save: " + error.message : "Writing saved successfully! ✓";
-}
-
-async function loadWriting(){
-  const {data, error} = await db.from("eda_writing_practice")
-    .select("content")
-    .eq("user_id", currentUser.id)
-    .maybeSingle();
-
-  if(error){
-    document.getElementById("writingMessage").textContent = error.message;
-    return;
-  }
-
-  if(data) document.getElementById("writing").value = data.content || "";
-}
-
-function showQuestion(){
-  answered = false;
-  const q = quiz[currentQuestion];
-
-  document.getElementById("question").textContent = q.q;
-  document.getElementById("quizResult").textContent = "";
-
-  const area = document.getElementById("answers");
-  area.innerHTML = "";
-
-  q.a.forEach((answer, index) => {
-    const button = document.createElement("button");
-    button.className = "answer";
-    button.textContent = answer;
-
-    button.onclick = () => {
-      if(answered) return;
-      answered = true;
-      document.getElementById("quizResult").textContent =
-        index === q.correct ? "Correct! 🎉" : "Not quite. Try the next question!";
-    };
-
-    area.appendChild(button);
-  });
-}
-
-function nextQuestion(){
-  currentQuestion = (currentQuestion + 1) % quiz.length;
-  showQuestion();
-}
-
-db.auth.getSession().then(async({data, error}) => {
-  if(error){
-    showMessage(error.message);
-    return;
-  }
-  if(data.session){
-    await openDashboard(data.session.user);
-  }
-});
-</script>
-</body>
-</html>
+    title: "Fluent Everyday Conversations",
+    desc: "Combine greetings, tenses, questions, and natural phrases in real talk.",
+    notes: "बातचीत के दौरान सोचने के लिए <b>Let me think...</b> या <b>What I mean is...</b> का इस्तेमाल करें।",
+    phrases: [
+      { en: "Hey! How has your week been going?", hi: "अरे! तुम्हारा यह हफ़्ता कैसा चल रहा है?" },
+      { en: "Pretty good! I've been practicing English daily.", hi: "काफ़ी अच्छा! मैं रोज़ अंग्रेज़ी का अभ्यास कर रहा हूँ।" },
+      { en: "What I mean is, small daily steps add up.", hi: "मेरा मतलब है कि छोटे दैनिक कदम मिलकर बड़ा असर डालते हैं।" },
+      { en: "That makes total sense to me.", hi: "यह बात मुझे पूरी तरह समझ आती है।" },
+      { en: "I'd love to hear more about your goal.", hi: "मैं आपके लक्ष्य के बारे में और जानना चाहूँगा।" },
+      { en: "Keep practicing—you're doing great!", hi: "अभ्यास जारी रखो—तुम बहुत अच्छा कर रहे हो!" }
+    ],
+    dialogue: "<b>Aarav:</b> How has your week been going?<br><b>Priya:</b> Pretty good! I started writing five lines in English every night.<br><b>Aarav:</b> That makes total sense. Consistency builds confidence.<br><b>Priya:</b> True! What I mean is, even ten minutes helps.",
+    speak: "Small daily steps add up.",
+    questions: [
+      { q: "1. What helps clarify your point mid-sentence?", options: ["What I mean is...", "Close the door.", "Yesterday is tomorrow."], correct: 0 },
+      { q: "2. What is the key to building speaking confidence?", options: ["Regular practice", "Never speaking", "Memorizing without use"], correct: 0 }
+    ]
+  },
+  {
+    title: "Prepositions in Action (In, On, At)",
+    desc: "Stop confusing time and place prepositions with clear, memorable rules.",
+    notes: "<b>AT</b> (सटीक समय/स्थान), <b>ON</b> (दिन/तारीख/सतह), और <b>IN</b> (महीने/साल/बंद जगह) का सही अंतर समझें।",
+    phrases: [
+      { en: "Our English class starts at 6:30 PM.", hi: "हमारी अंग्रेज़ी क्लास शाम 6:30 बजे शुरू होती है।" },
+      { en: "I have a meeting on Monday morning.", hi: "सोमवार सुबह मेरी एक मीटिंग है।" },
+      { en: "She was born in October.", hi: "उसका जन्म अक्टूबर में हुआ था।" },
+      { en: "Your keys are on the study table.", hi: "तुम्हारी चाबियाँ स्टडी टेबल पर रखी हैं।" },
+      { en: "He is waiting at the main entrance.", hi: "वह मुख्य प्रवेश द्वार पर इंतज़ार कर रहा है।" },
+      { en: "We live in a peaceful neighborhood.", hi: "हम एक शांत मोहल्ले में रहते हैं।" }
+    ],
+    dialogue: "<b>Riya:</b> When is your exam?<br><b>Karan:</b> It's on Friday at 9 AM.<br><b>Riya:</b> Where is the exam center?<br><b>Karan:</b> It's in the city center, right at the corner of Main Street.",
+    speak: "It is on Friday at nine AM.",
+    questions: [
+      { q: "1. Fill in the blank: 'We will meet ___ Monday.'", options: ["in", "on", "at"], correct: 1 },
+      { q: "2. Fill in the blank: 'The train arrives ___ 5:00 PM.'", options: ["at", "on", "in"], correct: 0 }
+    ]
+  },
+  {
+    title: "Polite Requests & Phone Etiquette",
+    desc: "Sound respectful and clear on phone calls, messages, and requests.",
+    notes: "फ़ोन और अनुरोधों में <b>Could you please...</b> और <b>Would you mind...</b> का उपयोग विनम्रता दिखाता है।",
+    phrases: [
+      { en: "Hello, this is Rohan speaking. May I speak with Priya?", hi: "नमस्ते, मैं रोहन बोल रहा हूँ। क्या मैं प्रिया से बात कर सकता हूँ?" },
+      { en: "Could you please hold on for a moment?", hi: "क्या आप कृपया एक पल रुक सकते हैं?" },
+      { en: "Your voice is breaking up. Could you repeat that?", hi: "आपकी आवाज़ कट रही है। क्या आप दोहरा सकते हैं?" },
+      { en: "Would you mind sending me the details on WhatsApp?", hi: "क्या आप मुझे विवरण व्हाट्सएप पर भेज देंगे?" },
+      { en: "I'm calling regarding my upcoming appointment.", hi: "मैं अपनी आगामी अपॉइंटमेंट के संबंध में फ़ोन कर रहा हूँ।" },
+      { en: "Thank you for calling. Have a wond
