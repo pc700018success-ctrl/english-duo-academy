@@ -1,0 +1,521 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Duo Academy</title>
+<style>
+:root {
+  --bg:#080b14;
+  --panel:#111827;
+  --panel2:#172033;
+  --purple:#8b5cf6;
+  --blue:#38bdf8;
+  --text:#f8fafc;
+  --muted:#94a3b8;
+  --border:#263247;
+  --green:#34d399;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Arial,sans-serif;
+}
+header{
+  padding:20px 6%;display:flex;justify-content:space-between;
+  align-items:center;border-bottom:1px solid var(--border);
+  position:sticky;top:0;background:#080b14ee;z-index:5;
+}
+.logo{font-size:21px;font-weight:800}
+.logo span{color:var(--purple)}
+select,button{
+  border:1px solid var(--border);border-radius:10px;
+  padding:11px 14px;background:var(--panel2);
+  color:white;font-size:14px;cursor:pointer;
+}
+main{max-width:1100px;margin:auto;padding:28px 18px}
+.hero{
+  padding:30px;border-radius:20px;
+  background:linear-gradient(120deg,#24134b,#102d4b);
+  margin-bottom:24px;
+}
+.hero h1{font-size:clamp(28px,5vw,42px);margin:0 0 12px}
+.hero p{color:#d1d5db;line-height:1.6}
+.tag{color:#c4b5fd;font-size:13px;font-weight:bold}
+.stats{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:12px;margin:20px 0;
+}
+.stat,.card,.lesson,.practice{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:16px;padding:18px;
+}
+.stat strong{font-size:25px;display:block;margin-bottom:5px}
+.stat small,.muted{color:var(--muted)}
+.section-title{margin:30px 0 15px;font-size:22px}
+.progress-bg{
+  height:9px;background:#263247;border-radius:20px;overflow:hidden;
+  margin-top:12px;
+}
+.progress-fill{
+  height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--blue));
+}
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  gap:14px;
+}
+.lesson{transition:.2s}
+.lesson:hover{border-color:var(--purple);transform:translateY(-2px)}
+.lesson h3{margin:10px 0}
+.lesson p{color:var(--muted);font-size:14px;line-height:1.5}
+.lesson button{width:100%;margin-top:12px;background:#33205e}
+.lesson.done{border-color:#237e65}
+.lesson.done button{background:#155e4b}
+.badge{
+  font-size:12px;color:#c4b5fd;background:#2b2050;
+  padding:6px 9px;border-radius:20px;display:inline-block;
+}
+.view{display:none}
+.view.active{display:block}
+.back{margin-bottom:18px}
+.question{
+  padding:15px;background:var(--panel2);
+  border-radius:12px;margin:12px 0;
+}
+.option{
+  display:block;width:100%;text-align:left;margin:8px 0;
+}
+.option.selected{border-color:var(--purple);background:#302052}
+.correct{border-color:var(--green)!important}
+.wrong{border-color:#fb7185!important}
+.word{
+  padding:12px;border-bottom:1px solid var(--border);
+  line-height:1.6;
+}
+.word b{color:#c4b5fd}
+textarea{
+  width:100%;min-height:100px;background:var(--panel2);
+  border:1px solid var(--border);border-radius:12px;
+  color:white;padding:14px;font:inherit;
+}
+.primary{
+  background:linear-gradient(100deg,#7c3aed,#2563eb);
+  border:0;margin-top:12px;
+}
+footer{text-align:center;color:var(--muted);padding:35px 15px}
+@media(max-width:600px){
+ header{padding:15px 12px}
+ .logo{font-size:17px}
+ .stats{grid-template-columns:repeat(3,1fr)}
+ .stat{padding:12px}
+ .stat strong{font-size:20px}
+ .hero{padding:22px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">English <span>Duo Academy</span></div>
+  <select id="studentSelect" onchange="switchStudent()">
+    <option value="student1">Student 1</option>
+    <option value="student2">Student 2</option>
+  </select>
+</header>
+
+<main>
+<section id="home" class="view active">
+  <div class="hero">
+    <div class="tag">YOUR ENGLISH LEARNING JOURNEY</div>
+    <h1>Speak English.<br>Build Confidence.</h1>
+    <p>Learn everyday English, grammar, vocabulary, humour and natural conversations — together with your friend.</p>
+    <button class="primary" onclick="showView('lessons')">Start learning →</button>
+  </div>
+
+  <h2 id="welcome">Welcome, Student 1!</h2>
+  <p class="muted">Your personal learning dashboard</p>
+
+  <div class="stats">
+    <div class="stat"><strong id="completed">0</strong><small>Lessons done</small></div>
+    <div class="stat"><strong id="percent">0%</strong><small>Progress</small></div>
+    <div class="stat"><strong id="score">0</strong><small>Quiz points</small></div>
+  </div>
+
+  <div class="card">
+    <b>Course progress</b>
+    <div class="progress-bg"><div class="progress-fill" id="progress"></div></div>
+    <p class="muted" id="progressText">Start your first lesson!</p>
+  </div>
+
+  <h2 class="section-title">Your learning space</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>📚 Lessons</h3>
+      <p class="muted">Learn English step by step.</p>
+      <button onclick="showView('lessons')">Explore lessons</button>
+    </div>
+    <div class="card">
+      <h3>🧠 Vocabulary</h3>
+      <p class="muted">Learn useful everyday words.</p>
+      <button onclick="showView('vocabulary')">Learn words</button>
+    </div>
+    <div class="card">
+      <h3>✍️ Practice</h3>
+      <p class="muted">Build your own English sentences.</p>
+      <button onclick="showView('practice')">Start practice</button>
+    </div>
+  </div>
+
+  <h2 class="section-title">Your friend's progress</h2>
+  <div class="card">
+    <p id="friendProgress" class="muted">Student 2: 0 lessons completed.</p>
+  </div>
+</section>
+
+<section id="lessons" class="view">
+  <button class="back" onclick="showView('home')">← Dashboard</button>
+  <h1>English Lessons</h1>
+  <p class="muted">12 lessons from basic English to natural conversation.</p>
+  <div class="grid" id="lessonGrid"></div>
+</section>
+
+<section id="lessonDetail" class="view">
+  <button class="back" onclick="showView('lessons')">← All lessons</button>
+  <div id="lessonContent"></div>
+</section>
+
+<section id="vocabulary" class="view">
+  <button class="back" onclick="showView('home')">← Dashboard</button>
+  <h1>Daily English Vocabulary</h1>
+  <p class="muted">Useful words with Hindi meanings and examples.</p>
+  <div class="card" id="wordList"></div>
+</section>
+
+<section id="practice" class="view">
+  <button class="back" onclick="showView('home')">← Dashboard</button>
+  <h1>Writing Practice</h1>
+  <p class="muted">Write in English. Practise expressing your thoughts.</p>
+  <div class="practice">
+    <h3>Today's challenge</h3>
+    <p>Introduce yourself in five English sentences.</p>
+    <textarea id="writing" placeholder="Hello! My name is..."></textarea>
+    <button class="primary" onclick="saveWriting()">Save my practice</button>
+    <p id="writingMessage" class="muted"></p>
+  </div>
+  <div class="practice" style="margin-top:15px">
+    <h3>Speaking challenge</h3>
+    <p>Speak for one minute about your daily routine. Try to use English throughout.</p>
+    <p class="muted">Tip: Record yourself on your phone and listen to your pronunciation.</p>
+  </div>
+</section>
+</main>
+
+<footer>English Duo Academy · Learn together, improve together.</footer>
+
+<script>
+const lessons = [
+{
+ title:"Greetings & Introductions",level:"Beginner",
+ description:"Learn how to introduce yourself and greet people.",
+ theory:[
+  ["Hello!","नमस्ते!"],
+  ["How are you?","तुम कैसे हो?"],
+  ["I'm doing well.","मैं अच्छा हूँ।"],
+  ["Nice to meet you.","आपसे मिलकर अच्छा लगा।"],
+  ["What do you do?","तुम क्या करते हो?"]
+ ],
+ example:"Hello! My name is Rahul. I'm a student. Nice to meet you!"
+},
+{
+ title:"Daily Use English",level:"Beginner",
+ description:"Useful sentences for everyday situations.",
+ theory:[
+  ["What are you doing?","तुम क्या कर रहे हो?"],
+  ["I'm on my way.","मैं रास्ते में हूँ।"],
+  ["Wait a moment.","एक मिनट रुको।"],
+  ["Never mind.","कोई बात नहीं।"],
+  ["It doesn't matter.","इससे फर्क नहीं पड़ता।"]
+ ],
+ example:"I'm studying right now. I'll call you later."
+},
+{
+ title:"Basic Grammar",level:"Beginner",
+ description:"Understand nouns, pronouns and verbs.",
+ theory:[
+  ["Noun","किसी व्यक्ति, जगह या चीज का नाम।"],
+  ["Pronoun","Noun की जगह इस्तेमाल होने वाला शब्द।"],
+  ["Verb","काम या action बताने वाला शब्द।"],
+  ["Adjective","किसी चीज की विशेषता बताता है।"],
+  ["Adverb","किसी काम के होने का तरीका बताता है।"]
+ ],
+ example:"She (pronoun) reads (verb) a good (adjective) book."
+},
+{
+ title:"Present Tense",level:"Beginner",
+ description:"Talk about habits and things happening now.",
+ theory:[
+  ["I play cricket.","मैं क्रिकेट खेलता हूँ।"],
+  ["She plays cricket.","वह क्रिकेट खेलती है।"],
+  ["I am studying.","मैं पढ़ रहा हूँ।"],
+  ["He is sleeping.","वह सो रहा है।"],
+  ["They are playing.","वे खेल रहे हैं।"]
+ ],
+ example:"I study English every day."
+},
+{
+ title:"Questions & Answers",level:"Beginner",
+ description:"Learn how to ask natural questions.",
+ theory:[
+  ["What?","क्या?"],
+  ["Where?","कहाँ?"],
+  ["When?","कब?"],
+  ["Why?","क्यों?"],
+  ["How?","कैसे?"]
+ ],
+ example:"Where do you live? I live in India."
+},
+{
+ title:"Past Tense",level:"Beginner",
+ description:"Talk about things that happened before.",
+ theory:[
+  ["I played.","मैंने खेला।"],
+  ["She went home.","वह घर गई।"],
+  ["I watched a movie.","मैंने फिल्म देखी।"],
+  ["We studied together.","हमने साथ पढ़ाई की।"],
+  ["He called me.","उसने मुझे फोन किया।"]
+ ],
+ example:"Yesterday, I watched a movie with my friend."
+},
+{
+ title:"Future Tense",level:"Beginner",
+ description:"Talk about plans and future activities.",
+ theory:[
+  ["I will study.","मैं पढ़ूँगा।"],
+  ["She will come.","वह आएगी।"],
+  ["We are going to travel.","हम यात्रा करने वाले हैं।"],
+  ["I will call you.","मैं तुम्हें फोन करूँगा।"],
+  ["They will help us.","वे हमारी मदद करेंगे।"]
+ ],
+ example:"I will improve my English this year."
+},
+{
+ title:"Feelings & Personality",level:"Intermediate",
+ description:"Describe feelings and personality naturally.",
+ theory:[
+  ["Awkward","असहज महसूस करना।"],
+  ["Confident","आत्मविश्वास से भरा।"],
+  ["Introvert","जो अक्सर अकेले या छोटे समूह में सहज महसूस करे।"],
+  ["Extrovert","जो लोगों के साथ बातचीत करना पसंद करे।"],
+  ["Curious","जिज्ञासु।"],
+  ["Embarrassed","शर्मिंदा या झेंपा हुआ।"]
+ ],
+ example:"I feel awkward in a new group. She is curious about everything."
+},
+{
+ title:"Gen Z Slang",level:"Intermediate",
+ description:"Understand common informal internet expressions.",
+ theory:[
+  ["No cap","सच में, बिना झूठ के।"],
+  ["Low-key","थोड़ा या चुपचाप।"],
+  ["Vibe","माहौल या feeling।"],
+  ["It's giving...","यह ऐसा एहसास दे रहा है..."],
+  ["Slay","बहुत अच्छा करना (informal)।"],
+  ["TBH","To be honest — सच कहूँ तो।"]
+ ],
+ example:"TBH, this song has a great vibe."
+},
+{
+ title:"Humour & Sense of Humour",level:"Intermediate",
+ description:"Understand jokes, humour and funny expressions.",
+ theory:[
+  ["Humour","हँसी-मजाक करने की क्षमता।"],
+  ["Sense of humour","मजाक समझने और मजेदार बातें करने की क्षमता।"],
+  ["Sarcasm","व्यंग्य या तंज।"],
+  ["Funny","मजेदार।"],
+  ["Witty","चतुर और मजेदार जवाब देने वाला।"]
+ ],
+ example:"He has a great sense of humour. He always makes us laugh."
+},
+{
+ title:"Build Natural Sentences",level:"Intermediate",
+ description:"Make your English sound more natural.",
+ theory:[
+  ["I want to know.","मैं जानना चाहता हूँ।"],
+  ["I was wondering...","मैं सोच रहा था..."],
+  ["That makes sense.","यह बात समझ में आती है।"],
+  ["As far as I know...","जहाँ तक मुझे पता है..."],
+  ["To be honest...","सच कहूँ तो..."]
+ ],
+ example:"To be honest, I really enjoy learning new things."
+},
+{
+ title:"Fluent Conversation",level:"Intermediate",
+ description:"Combine everything in natural conversations.",
+ theory:[
+  ["What have you been up to?","आजकल क्या कर रहे हो?"],
+  ["It's been a while.","काफी समय हो गया।"],
+  ["Sounds good to me.","मुझे अच्छा लग रहा है।"],
+  ["I totally agree.","मैं पूरी तरह सहमत हूँ।"],
+  ["Let's catch up soon.","जल्द मिलकर बातें करते हैं।"]
+ ],
+ example:"Hey! It's been a while. What have you been up to?"
+}
+];
+
+const words = [
+ ["Actually","असल में","Actually, I was busy yesterday."],
+ ["Probably","शायद","I'll probably come tomorrow."],
+ ["Obviously","जाहिर है","Obviously, practice makes you better."],
+ ["Awkward","असहज","That was an awkward moment."],
+ ["Confident","आत्मविश्वासी","Be confident when you speak."],
+ ["Curious","जिज्ञासु","I'm curious about science."],
+ ["Improve","सुधारना","I want to improve my English."],
+ ["Although","हालाँकि","Although it was raining, we went out."],
+ ["Instead","इसके बजाय","Let's walk instead of taking a bus."],
+ ["Appreciate","सराहना करना","I appreciate your help."],
+ ["Hilarious","बहुत मजेदार","That joke was hilarious."],
+ ["Genuine","सच्चा","She is a genuine person."]
+];
+
+let currentStudent = "student1";
+let currentLesson = 0;
+
+function getData(){
+ return JSON.parse(localStorage.getItem("englishDuoData") || "{}");
+}
+function saveData(data){
+ localStorage.setItem("englishDuoData",JSON.stringify(data));
+}
+function studentData(id){
+ const data=getData();
+ return data[id] || {name:id==="student1"?"Student 1":"Student 2",done:[],score:0,writing:""};
+}
+function updateStudent(id,changes){
+ const data=getData();
+ data[id]={...studentData(id),...changes};
+ saveData(data);
+}
+function switchStudent(){
+ currentStudent=document.getElementById("studentSelect").value;
+ refresh();
+}
+function showView(id){
+ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ window.scrollTo(0,0);
+}
+function refresh(){
+ const s=studentData(currentStudent);
+ const count=s.done.length;
+ const percent=Math.round(count/lessons.length*100);
+ document.getElementById("welcome").textContent="Welcome, "+s.name+"!";
+ document.getElementById("completed").textContent=count;
+ document.getElementById("percent").textContent=percent+"%";
+ document.getElementById("score").textContent=s.score;
+ document.getElementById("progress").style.width=percent+"%";
+ document.getElementById("progressText").textContent=
+ count===lessons.length?"Amazing! You completed every lesson!":count+" of "+lessons.length+" lessons completed.";
+ const friend=currentStudent==="student1"?"student2":"student1";
+ const f=studentData(friend);
+ document.getElementById("friendProgress").textContent=
+ f.name+": "+f.done.length+" lessons completed.";
+ renderLessons();
+ renderWords();
+}
+function renderLessons(){
+ const s=studentData(currentStudent);
+ document.getElementById("lessonGrid").innerHTML=lessons.map((l,i)=>{
+ const done=s.done.includes(i);
+ return `<div class="lesson ${done?"done":""}">
+ <span class="badge">${l.level}</span>
+ <h3>${i+1}. ${l.title}</h3>
+ <p>${l.description}</p>
+ <button onclick="openLesson(${i})">${done?"Review lesson ✓":"Open lesson →"}</button>
+ </div>`;
+ }).join("");
+}
+function openLesson(i){
+ currentLesson=i;
+ const l=lessons[i];
+ const s=studentData(currentStudent);
+ const already=s.done.includes(i);
+ document.getElementById("lessonContent").innerHTML=`
+ <span class="badge">${l.level}</span>
+ <h1>${l.title}</h1>
+ <p class="muted">${l.description}</p>
+ <div class="card">
+ <h3>Learn these expressions</h3>
+ ${l.theory.map(t=>`<div class="word"><b>${t[0]}</b><br>${t[1]}</div>`).join("")}
+ </div>
+ <div class="card" style="margin-top:15px">
+ <h3>Example</h3><p>${l.example}</p>
+ </div>
+ <div class="card" style="margin-top:15px">
+ <h3>Mini Quiz</h3>
+ <p>What does "${l.theory[0][0]}" mean?</p>
+ <div id="quizOptions"></div>
+ <p id="quizResult" class="muted"></p>
+ </div>
+ <button class="primary" onclick="completeLesson(${i})">
+ ${already?"Lesson already completed ✓":"Mark lesson as completed"}
+ </button>`;
+ const options=[
+  {text:l.theory[0][1],correct:true},
+  {text:"Good morning",correct:false},
+  {text:"Good night",correct:false}
+ ];
+ document.getElementById("quizOptions").innerHTML=options.map((o,j)=>
+ `<button class="option" onclick="answerQuiz(${j},${o.correct})">${o.text}</button>`
+ ).join("");
+ showView("lessonDetail");
+}
+function answerQuiz(index,correct){
+ const buttons=document.querySelectorAll("#quizOptions button");
+ buttons.forEach((b,i)=>{
+  b.disabled=true;
+  if(i===index)b.classList.add(correct?"correct":"wrong");
+ });
+ document.getElementById("quizResult").textContent=
+ correct?"Correct! Well done.":"Not quite. Review the meaning above and try again next time.";
+ if(correct){
+  const s=studentData(currentStudent);
+  updateStudent(currentStudent,{score:s.score+10});
+  refresh();
+ }
+}
+function completeLesson(i){
+ const s=studentData(currentStudent);
+ if(!s.done.includes(i)){
+  updateStudent(currentStudent,{done:[...s.done,i]});
+ }
+ refresh();
+ openLesson(i);
+}
+function renderWords(){
+ document.getElementById("wordList").innerHTML=words.map(w=>
+ `<div class="word"><b>${w[0]}</b> — ${w[1]}<br><span class="muted">${w[2]}</span></div>`
+ ).join("");
+}
+function saveWriting(){
+ const writing=document.getElementById("writing").value.trim();
+ if(!writing){
+  document.getElementById("writingMessage").textContent="Write something first!";
+  return;
+ }
+ updateStudent(currentStudent,{writing});
+ document.getElementById("writingMessage").textContent="Your practice has been saved on this device!";
+}
+function loadWriting(){
+ document.getElementById("writing").value=studentData(currentStudent).writing||"";
+}
+const originalRefresh=refresh;
+function refresh(){
+ originalRefresh();
+ loadWriting();
+}
+refresh();
+</script>
+</body>
+  </html>
+
