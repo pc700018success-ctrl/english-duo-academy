@@ -3,270 +3,212 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>English Duo Academy</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-:root{--bg:#080b14;--panel:#111827;--panel2:#1b263a;--text:#f8fafc;--muted:#9ca3af;--purple:#8b5cf6;--blue:#38bdf8;--green:#34d399}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-header{position:sticky;top:0;z-index:5;background:#080b14ed;border-bottom:1px solid #263247;padding:15px 5%;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.logo{font-weight:800;font-size:19px}.logo span{color:var(--purple)}
-button,select{background:var(--panel2);color:white;border:1px solid #334155;border-radius:10px;padding:11px 14px;cursor:pointer;font-size:14px}
-main{max-width:1050px;margin:auto;padding:24px 16px}
-.hero{padding:30px;border-radius:20px;background:linear-gradient(120deg,#30145b,#123452);margin-bottom:22px}
-.hero h1{font-size:clamp(30px,6vw,44px);margin:12px 0}
-.hero p{color:#ddd;line-height:1.6}
-.primary{background:linear-gradient(100deg,#7c3aed,#2563eb);border:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
-.card,.lesson{background:var(--panel);border:1px solid #263247;border-radius:15px;padding:18px}
-.lesson.done{border-color:var(--green)}
-.lesson h3{margin:12px 0 8px}
-.lesson p,.muted{color:var(--muted);line-height:1.5}
-.badge{font-size:12px;color:#c4b5fd;background:#302052;padding:6px 9px;border-radius:20px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
-.stat{background:var(--panel);padding:15px;border-radius:13px;border:1px solid #263247}
-.stat strong{display:block;font-size:25px;margin-bottom:5px}
-.stat small{color:var(--muted)}
-.bar{height:9px;background:#293449;border-radius:20px;overflow:hidden;margin-top:12px}
-.fill{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--blue))}
-.view{display:none}.view.active{display:block}
-.section-title{margin:30px 0 15px}
-.lesson button{width:100%;margin-top:12px}
-.back{margin-bottom:18px}
-.word{padding:13px 0;border-bottom:1px solid #263247;line-height:1.6}
-.word b{color:#c4b5fd}
-.option{display:block;width:100%;text-align:left;margin:8px 0}
-textarea{width:100%;min-height:120px;padding:14px;background:var(--panel2);color:white;border:1px solid #334155;border-radius:12px;font:inherit}
-footer{text-align:center;color:var(--muted);padding:30px}
-@media(max-width:500px){header{padding:13px 10px}.logo{font-size:16px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:20px}.hero{padding:22px}}
+body{margin:0;background:#10101c;color:white;font-family:Arial,sans-serif}
+header{background:#1c1c30;padding:20px;text-align:center}
+h1{color:#a78bfa;margin:5px}
+main{max-width:700px;margin:auto;padding:18px}
+.card{background:#202039;padding:18px;border-radius:14px;margin:14px 0}
+input,textarea{width:100%;padding:13px;margin:8px 0;border:1px solid #555;border-radius:8px;background:#111;color:white}
+button{background:#8b5cf6;color:white;border:0;padding:12px 17px;border-radius:8px;margin:5px;cursor:pointer}
+button:hover{background:#7042d8}
+.small{color:#bdbdd0;font-size:14px}
+.hidden{display:none}
+.lesson{border-bottom:1px solid #444;padding:12px 0}
 </style>
 </head>
 <body>
-
 <header>
- <div class="logo">English <span>Duo Academy</span></div>
- <select id="student" onchange="switchStudent()">
-  <option value="student1">Student 1</option>
-  <option value="student2">Student 2</option>
- </select>
+<h1>English Duo Academy</h1>
+<p>Learn English. Build Confidence.</p>
 </header>
 
 <main>
-<section id="home" class="view active">
- <div class="hero">
-  <span class="badge">YOUR ENGLISH JOURNEY</span>
-  <h1>Speak English.<br>Build Confidence.</h1>
-  <p>Learn everyday English, grammar, vocabulary, humour and natural conversation with your friend.</p>
-  <button class="primary" onclick="show('lessons')">Start Learning →</button>
- </div>
- <h2 id="welcome">Welcome!</h2>
- <p class="muted">Your personal learning dashboard</p>
- <div class="stats">
-  <div class="stat"><strong id="completed">0</strong><small>Lessons done</small></div>
-  <div class="stat"><strong id="percent">0%</strong><small>Progress</small></div>
-  <div class="stat"><strong id="score">0</strong><small>Quiz points</small></div>
- </div>
- <div class="card">
-  <b>Course progress</b>
-  <div class="bar"><div class="fill" id="progress"></div></div>
-  <p class="muted" id="progressText">Start your first lesson!</p>
- </div>
- <h2 class="section-title">Learning Space</h2>
- <div class="grid">
-  <div class="card"><h3>📚 Lessons</h3><p class="muted">12 structured lessons.</p><button onclick="show('lessons')">Explore</button></div>
-  <div class="card"><h3>🧠 Vocabulary</h3><p class="muted">Daily useful words.</p><button onclick="show('vocabulary')">Learn words</button></div>
-  <div class="card"><h3>✍️ Practice</h3><p class="muted">Improve your writing.</p><button onclick="show('practice')">Practice</button></div>
- </div>
- <h2 class="section-title">Friend's Progress</h2>
- <div class="card"><p id="friendProgress" class="muted"></p></div>
+<section id="auth" class="card">
+<h2>Welcome Students 👋</h2>
+<p class="small">Create an account or log in.</p>
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
+<button onclick="signup()">Create Account</button>
+<button onclick="login()">Login</button>
+<p id="message" class="small"></p>
 </section>
 
-<section id="lessons" class="view">
- <button class="back" onclick="show('home')">← Dashboard</button>
- <h1>English Lessons</h1>
- <p class="muted">From beginner to confident conversation.</p>
- <div class="grid" id="lessonGrid"></div>
-</section>
+<section id="dashboard" class="hidden">
+<div class="card">
+<h2 id="welcome">My Dashboard</h2>
+<p>Welcome to your English learning journey!</p>
+<button onclick="logout()">Logout</button>
+</div>
 
-<section id="detail" class="view">
- <button class="back" onclick="show('lessons')">← All lessons</button>
- <div id="lessonContent"></div>
-</section>
+<div class="card">
+<h2>📚 English Lessons</h2>
+<div id="lessons"></div>
+</div>
 
-<section id="vocabulary" class="view">
- <button class="back" onclick="show('home')">← Dashboard</button>
- <h1>Daily Vocabulary</h1>
- <p class="muted">English words, Hindi meanings and examples.</p>
- <div class="card" id="wordList"></div>
-</section>
+<div class="card">
+<h2>✍️ Writing Practice</h2>
+<textarea id="writing" rows="5" placeholder="Write your English sentences here..."></textarea>
+<button onclick="saveWriting()">Save Writing</button>
+<p id="writingMessage" class="small"></p>
+</div>
 
-<section id="practice" class="view">
- <button class="back" onclick="show('home')">← Dashboard</button>
- <h1>Writing Practice</h1>
- <div class="card">
-  <h3>Today's Challenge</h3>
-  <p>Introduce yourself in five English sentences.</p>
-  <textarea id="writing" placeholder="Hello! My name is..."></textarea>
-  <button class="primary" onclick="saveWriting()">Save Practice</button>
-  <p id="writingMessage" class="muted"></p>
- </div>
- <div class="card" style="margin-top:15px">
-  <h3>Speaking Challenge</h3>
-  <p>Speak for one minute about your daily routine in English.</p>
-  <p class="muted">Tip: Record your voice on your phone and listen to your pronunciation.</p>
- </div>
+<div class="card">
+<h2>🧠 Quick Quiz</h2>
+<p id="question"></p>
+<div id="answers"></div>
+<p id="quizResult"></p>
+<button onclick="nextQuestion()">Next Question</button>
+</div>
 </section>
 </main>
 
-<footer>English Duo Academy · Learn Together, Improve Together.</footer>
-
 <script>
-const lessons=[
-{title:"Greetings & Introductions",level:"Beginner",desc:"Introduce yourself and greet people.",items:[["Hello!","नमस्ते!"],["How are you?","तुम कैसे हो?"],["I'm doing well.","मैं अच्छा हूँ।"],["Nice to meet you.","आपसे मिलकर अच्छा लगा।"],["What do you do?","तुम क्या करते हो?"]],example:"Hello! My name is Rahul. I'm a student. Nice to meet you!"},
-{title:"Daily Use English",level:"Beginner",desc:"Useful sentences for everyday situations.",items:[["What are you doing?","तुम क्या कर रहे हो?"],["I'm on my way.","मैं रास्ते में हूँ।"],["Wait a moment.","एक मिनट रुको।"],["Never mind.","कोई बात नहीं।"],["It doesn't matter.","इससे फर्क नहीं पड़ता।"]],example:"I'm studying right now. I'll call you later."},
-{title:"Basic Grammar",level:"Beginner",desc:"Understand basic parts of speech.",items:[["Noun","व्यक्ति, जगह या चीज का नाम।"],["Pronoun","Noun की जगह आने वाला शब्द।"],["Verb","काम या action बताने वाला शब्द।"],["Adjective","विशेषता बताने वाला शब्द।"],["Adverb","काम का तरीका बताने वाला शब्द।"]],example:"She reads a good book. She = pronoun, reads = verb, good = adjective."},
-{title:"Present Tense",level:"Beginner",desc:"Talk about habits and actions happening now.",items:[["I play cricket.","मैं क्रिकेट खेलता हूँ।"],["She plays cricket.","वह क्रिकेट खेलती है।"],["I am studying.","मैं पढ़ रहा हूँ।"],["He is sleeping.","वह सो रहा है।"],["They are playing.","वे खेल रहे हैं।"]],example:"I study English every day."},
-{title:"Questions & Answers",level:"Beginner",desc:"Ask questions naturally.",items:[["What?","क्या?"],["Where?","कहाँ?"],["When?","कब?"],["Why?","क्यों?"],["How?","कैसे?"]],example:"Where do you live? I live in India."},
-{title:"Past Tense",level:"Beginner",desc:"Talk about things that happened before.",items:[["I played.","मैंने खेला।"],["She went home.","वह घर गई।"],["I watched a movie.","मैंने फिल्म देखी।"],["We studied together.","हमने साथ पढ़ाई की।"],["He called me.","उसने मुझे फोन किया।"]],example:"Yesterday, I watched a movie with my friend."},
-{title:"Future Tense",level:"Beginner",desc:"Talk about plans and future activities.",items:[["I will study.","मैं पढ़ूँगा।"],["She will come.","वह आएगी।"],["I will call you.","मैं तुम्हें फोन करूँगा।"],["They will help us.","वे हमारी मदद करेंगे।"],["We will travel.","हम यात्रा करेंगे।"]],example:"I will improve my English this year."},
-{title:"Feelings & Personality",level:"Intermediate",desc:"Describe feelings and personality.",items:[["Awkward","असहज महसूस करना।"],["Confident","आत्मविश्वासी।"],["Introvert","जो अक्सर अकेले या छोटे समूह में सहज हो।"],["Extrovert","जो लोगों से बातचीत करना पसंद करे।"],["Curious","जिज्ञासु।"],["Embarrassed","शर्मिंदा या झेंपा हुआ।"]],example:"I feel awkward in a new group. She is curious about everything."},
-{title:"Gen Z Slang",level:"Intermediate",desc:"Understand common informal expressions.",items:[["No cap","सच में, बिना झूठ के।"],["Low-key","थोड़ा या चुपचाप।"],["Vibe","माहौल या feeling।"],["It's giving...","यह ऐसा एहसास दे रहा है।"],["Slay","बहुत अच्छा करना (informal)।"],["TBH","To be honest — सच कहूँ तो।"]],example:"TBH, this song has a great vibe."},
-{title:"Humour & Sense of Humour",level:"Intermediate",desc:"Understand jokes, humour and funny expressions.",items:[["Humour","हँसी-मजाक।"],["Sense of humour","मजाक समझने और मजेदार बातें करने की क्षमता।"],["Sarcasm","व्यंग्य या तंज।"],["Funny","मजेदार।"],["Witty","चतुर और मजेदार जवाब देने वाला।"]],example:"He has a great sense of humour. He always makes us laugh."},
-{title:"Build Natural Sentences",level:"Intermediate",desc:"Make your English sound natural.",items:[["I want to know.","मैं जानना चाहता हूँ।"],["I was wondering...","मैं सोच रहा था..."],["That makes sense.","यह बात समझ में आती है।"],["As far as I know...","जहाँ तक मुझे पता है..."],["To be honest...","सच कहूँ तो..."]],example:"To be honest, I enjoy learning new things."},
-{title:"Fluent Conversation",level:"Intermediate",desc:"Use English in natural conversations.",items:[["What have you been up to?","आजकल क्या कर रहे हो?"],["It's been a while.","काफी समय हो गया।"],["Sounds good to me.","मुझे अच्छा लग रहा है।"],["I totally agree.","मैं पूरी तरह सहमत हूँ।"],["Let's catch up soon.","जल्द मिलकर बातें करते हैं।"]],example:"Hey! It's been a while. What have you been up to?"}
+const SUPABASE_URL = "https://cxwodnxnnxzftslsibwc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_yrxP8hN5TUVXJ61uHFtkkA_OqxpTgoc";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const lessonData = [
+["Greetings","Learn hello, good morning, goodbye and introductions."],
+["Daily English","Learn common English words used every day."],
+["Basic Grammar","Understand nouns, pronouns and verbs."],
+["Present Tense","Learn how to talk about daily activities."],
+["Past Tense","Learn how to describe yesterday."],
+["Future Tense","Learn how to talk about tomorrow."],
+["Questions","Learn how to ask questions in English."],
+["Feelings & Personality","Learn words like happy, awkward and confident."],
+["Gen Z Slang","Understand casual words and expressions."],
+["Humour","Learn jokes and expressions used in conversations."],
+["Natural English","Speak naturally in everyday situations."],
+["Fluent Conversation","Practice complete English conversations."]
 ];
 
-const words=[
-["Actually","असल में","Actually, I was busy yesterday."],
-["Probably","शायद","I'll probably come tomorrow."],
-["Obviously","जाहिर है","Obviously, practice makes you better."],
-["Awkward","असहज","That was an awkward moment."],
-["Confident","आत्मविश्वासी","Be confident when you speak."],
-["Curious","जिज्ञासु","I'm curious about science."],
-["Improve","सुधारना","I want to improve my English."],
-["Although","हालाँकि","Although it was raining, we went out."],
-["Instead","इसके बजाय","Let's walk instead of taking a bus."],
-["Appreciate","सराहना करना","I appreciate your help."],
-["Hilarious","बहुत मजेदार","That joke was hilarious."],
-["Genuine","सच्चा","She is a genuine person."]
+let currentQuestion=0;
+const quiz=[
+{q:"What is the meaning of 'awkward'?",a:["Uncomfortable","Very happy","Very hungry"],correct:0},
+{q:"Choose the correct sentence.",a:["She go to school.","She goes to school.","She going school."],correct:1},
+{q:"What does 'confident' mean?",a:["Afraid","Sure of yourself","Sleepy"],correct:1},
+{q:"What is the past tense of 'go'?",a:["Goed","Gone","Went"],correct:2},
+{q:"What does 'introvert' generally describe?",a:["Someone who prefers quieter or smaller social settings","A type of food","A school subject"],correct:0}
 ];
 
-let currentStudent="student1";
-let currentLesson=0;
+async function signup(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!email||password.length<6){message("Enter an email and a password of at least 6 characters.");return;}
+ message("Creating your account...");
+ const {data,error}=await db.auth.signUp({email,password});
+ if(error){message(error.message);return;}
+ if(data.session){showDashboard();}
+ else{message("Account created! Check your email for a confirmation link, then log in.");}
+}
 
-function getData(){
- try{return JSON.parse(localStorage.getItem("englishDuoData")||"{}")}
- catch(e){return {}}
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ message("Logging in...");
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){message(error.message);return;}
+ showDashboard();
 }
-function saveData(data){
- localStorage.setItem("englishDuoData",JSON.stringify(data));
+
+function message(text){document.getElementById("message").textContent=text;}
+
+async function logout(){
+ await db.auth.signOut();
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("auth").classList.remove("hidden");
+ message("You have logged out.");
 }
-function getStudent(id){
- const all=getData();
- return all[id]||{name:id==="student1"?"Student 1":"Student 2",done:[],score:0,writing:""};
+
+async function showDashboard(){
+ document.getElementById("auth").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+ const {data:{user}}=await db.auth.getUser();
+ document.getElementById("welcome").textContent="Welcome, "+user.email;
+ await loadLessons();
+ await loadWriting();
+ showQuestion();
 }
-function updateStudent(id,changes){
- const all=getData();
- all[id]={...getStudent(id),...changes};
- saveData(all);
-}
-function show(id){
- document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
- document.getElementById(id).classList.add("active");
- window.scrollTo(0,0);
-}
-function switchStudent(){
- currentStudent=document.getElementById("student").value;
- refresh();
-}
-function refresh(){
- const s=getStudent(currentStudent);
- const count=s.done.length;
- const pct=Math.round(count/lessons.length*100);
- document.getElementById("welcome").textContent="Welcome, "+s.name+"!";
- document.getElementById("completed").textContent=count;
- document.getElementById("percent").textContent=pct+"%";
- document.getElementById("score").textContent=s.score;
- document.getElementById("progress").style.width=pct+"%";
- document.getElementById("progressText").textContent=count+" of "+lessons.length+" lessons completed.";
- const friend=getStudent(currentStudent==="student1"?"student2":"student1");
- document.getElementById("friendProgress").textContent=friend.name+": "+friend.done.length+" lessons completed.";
- renderLessons();
- renderWords();
- document.getElementById("writing").value=s.writing||"";
-}
-function renderLessons(){
- const s=getStudent(currentStudent);
- document.getElementById("lessonGrid").innerHTML=lessons.map((l,i)=>{
- const done=s.done.includes(i);
- return `<div class="lesson ${done?"done":""}">
- <span class="badge">${l.level}</span>
- <h3>${i+1}. ${l.title}</h3>
- <p>${l.desc}</p>
- <button onclick="openLesson(${i})">${done?"Review lesson ✓":"Open lesson →"}</button>
- </div>`;
- }).join("");
-}
-function openLesson(i){
- currentLesson=i;
- const l=lessons[i];
- const done=getStudent(currentStudent).done.includes(i);
- document.getElementById("lessonContent").innerHTML=`
- <span class="badge">${l.level}</span>
- <h1>${l.title}</h1><p class="muted">${l.desc}</p>
- <div class="card"><h3>Learn these expressions</h3>
- ${l.items.map(x=>`<div class="word"><b>${x[0]}</b><br>${x[1]}</div>`).join("")}</div>
- <div class="card" style="margin-top:14px"><h3>Example</h3><p>${l.example}</p></div>
- <div class="card" style="margin-top:14px">
- <h3>Mini Quiz</h3><p>What does "${l.items[0][0]}" mean?</p>
- <div id="quizOptions"></div><p id="quizResult" class="muted"></p>
- </div>
- <button class="primary" style="margin-top:14px" onclick="completeLesson(${i})">${done?"Completed ✓":"Mark lesson completed"}</button>`;
- const options=[
- {text:l.items[0][1],correct:true},
- {text:"Good morning",correct:false},
- {text:"Good night",correct:false}
- ];
- document.getElementById("quizOptions").innerHTML=options.map((o,j)=>
- `<button class="option" onclick="answerQuiz(${j},${o.correct})">${o.text}</button>`).join("");
- show("detail");
-}
-function answerQuiz(index,correct){
- const buttons=document.querySelectorAll("#quizOptions button");
- buttons.forEach((b,i)=>{
- b.disabled=true;
- if(i===index)b.style.borderColor=correct?"#34d399":"#fb7185";
+
+async function loadLessons(){
+ const {data:completed}=await db.from("eda_lesson_completions")
+ .select("lesson_number");
+ const done=(completed||[]).map(x=>x.lesson_number);
+ document.getElementById("lessons").innerHTML="";
+ lessonData.forEach((lesson,index)=>{
+ const number=index+1;
+ const div=document.createElement("div");
+ div.className="lesson";
+ const title=document.createElement("h3");
+ title.textContent=number+". "+lesson[0];
+ const description=document.createElement("p");
+ description.textContent=lesson[1];
+ description.className="small";
+ const button=document.createElement("button");
+ button.textContent=done.includes(number)?"Completed ✓":"Mark Complete";
+ button.disabled=done.includes(number);
+ button.onclick=()=>completeLesson(number,button);
+ div.append(title,description,button);
+ document.getElementById("lessons").appendChild(div);
  });
- document.getElementById("quizResult").textContent=correct?"Correct! +10 points.":"Not quite. Review the lesson and try again next time.";
- if(correct){
- const s=getStudent(currentStudent);
- updateStudent(currentStudent,{score:s.score+10});
- refresh();
- }
 }
-function completeLesson(i){
- const s=getStudent(currentStudent);
- if(!s.done.includes(i)){
- updateStudent(currentStudent,{done:[...s.done,i]});
- }
- refresh();
- openLesson(i);
+
+async function completeLesson(number,button){
+ const {error}=await db.from("eda_lesson_completions")
+ .insert({lesson_number:number});
+ if(error){alert(error.message);return;}
+ button.textContent="Completed ✓";
+ button.disabled=true;
 }
-function renderWords(){
- document.getElementById("wordList").innerHTML=words.map(w=>
- `<div class="word"><b>${w[0]}</b> — ${w[1]}<br><span class="muted">${w[2]}</span></div>`
- ).join("");
+
+async function saveWriting(){
+ const content=document.getElementById("writing").value;
+ const {data:{user}}=await db.auth.getUser();
+ const {error}=await db.from("eda_writing_practice").upsert({
+ user_id:user.id,content,updated_at:new Date().toISOString()
+ });
+ document.getElementById("writingMessage").textContent=
+ error?error.message:"Writing saved successfully!";
 }
-function saveWriting(){
- const writing=document.getElementById("writing").value.trim();
- if(!writing){
- document.getElementById("writingMessage").textContent="Write something first!";
- return;
- }
- updateStudent(currentStudent,{writing});
- document.getElementById("writingMessage").textContent="Practice saved on this device!";
+
+async function loadWriting(){
+ const {data:{user}}=await db.auth.getUser();
+ const {data}=await db.from("eda_writing_practice")
+ .select("content").eq("user_id",user.id).maybeSingle();
+ if(data)document.getElementById("writing").value=data.content;
 }
-refresh();
+
+function showQuestion(){
+ const q=quiz[currentQuestion];
+ document.getElementById("question").textContent=q.q;
+ document.getElementById("quizResult").textContent="";
+ const area=document.getElementById("answers");
+ area.innerHTML="";
+ q.a.forEach((answer,index)=>{
+ const button=document.createElement("button");
+ button.textContent=answer;
+ button.onclick=()=>{
+ document.getElementById("quizResult").textContent=
+ index===q.correct?"Correct! 🎉":"Try again!";
+ };
+ area.appendChild(button);
+ });
+}
+
+function nextQuestion(){
+ currentQuestion=(currentQuestion+1)%quiz.length;
+ showQuestion();
+}
+
+db.auth.getSession().then(({data})=>{
+ if(data.session)showDashboard();
+});
 </script>
 </body>
 </html>
