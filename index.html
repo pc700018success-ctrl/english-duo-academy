@@ -3,25 +3,27 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>English Duo Academy</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10101c;color:white;font-family:Arial,sans-serif}
-header{background:#1c1c30;padding:20px;text-align:center}
-h1{color:#a78bfa;margin:5px}
-main{max-width:700px;margin:auto;padding:18px}
-.card{background:#202039;padding:18px;border-radius:14px;margin:14px 0}
-input,textarea{width:100%;padding:13px;margin:8px 0;border:1px solid #555;border-radius:8px;background:#111;color:white}
-button{background:#8b5cf6;color:white;border:0;padding:12px 17px;border-radius:8px;margin:5px;cursor:pointer}
-button:hover{background:#7042d8}
-.small{color:#bdbdd0;font-size:14px}
+body{margin:0;background:#10101c;color:#fff;font-family:Arial,sans-serif}
+header{text-align:center;padding:22px;background:#1c1c30}
+h1{color:#a78bfa}
+main{max-width:750px;margin:auto;padding:16px}
+.card{background:#202039;padding:18px;border-radius:14px;margin:15px 0}
+input,textarea{width:100%;padding:13px;margin:8px 0;background:#111;color:white;border:1px solid #555;border-radius:8px}
+button{background:#8b5cf6;color:white;border:0;border-radius:8px;padding:12px 16px;margin:5px;cursor:pointer}
+button:disabled{opacity:.5}
+.small{color:#c4c4d5;font-size:14px}
 .hidden{display:none}
-.lesson{border-bottom:1px solid #444;padding:12px 0}
+.lesson{padding:12px 0;border-bottom:1px solid #444}
+.answer{display:block;width:100%;text-align:left}
 </style>
 </head>
 <body>
+
 <header>
 <h1>English Duo Academy</h1>
 <p>Learn English. Build Confidence.</p>
@@ -30,9 +32,9 @@ button:hover{background:#7042d8}
 <main>
 <section id="auth" class="card">
 <h2>Welcome Students 👋</h2>
-<p class="small">Create an account or log in.</p>
+<p class="small">Create your account or log in.</p>
 <input id="email" type="email" placeholder="Email address">
-<input id="password" type="password" placeholder="Password">
+<input id="password" type="password" placeholder="Password (minimum 6 characters)">
 <button onclick="signup()">Create Account</button>
 <button onclick="login()">Login</button>
 <p id="message" class="small"></p>
@@ -41,12 +43,13 @@ button:hover{background:#7042d8}
 <section id="dashboard" class="hidden">
 <div class="card">
 <h2 id="welcome">My Dashboard</h2>
-<p>Welcome to your English learning journey!</p>
+<p>Keep learning and improving every day!</p>
 <button onclick="logout()">Logout</button>
 </div>
 
 <div class="card">
 <h2>📚 English Lessons</h2>
+<p id="progress" class="small"></p>
 <div id="lessons"></div>
 </div>
 
@@ -58,7 +61,7 @@ button:hover{background:#7042d8}
 </div>
 
 <div class="card">
-<h2>🧠 Quick Quiz</h2>
+<h2>🧠 English Quiz</h2>
 <p id="question"></p>
 <div id="answers"></div>
 <p id="quizResult"></p>
@@ -73,63 +76,90 @@ const SUPABASE_KEY = "sb_publishable_yrxP8hN5TUVXJ61uHFtkkA_OqxpTgoc";
 
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
+let currentUser = null;
+let completedLessons = [];
+let currentQuestion = 0;
+let answered = false;
+
 const lessonData = [
 ["Greetings","Learn hello, good morning, goodbye and introductions."],
 ["Daily English","Learn common English words used every day."],
 ["Basic Grammar","Understand nouns, pronouns and verbs."],
-["Present Tense","Learn how to talk about daily activities."],
-["Past Tense","Learn how to describe yesterday."],
-["Future Tense","Learn how to talk about tomorrow."],
+["Present Tense","Talk about your daily activities."],
+["Past Tense","Describe things that happened yesterday."],
+["Future Tense","Talk about tomorrow and future plans."],
 ["Questions","Learn how to ask questions in English."],
-["Feelings & Personality","Learn words like happy, awkward and confident."],
-["Gen Z Slang","Understand casual words and expressions."],
-["Humour","Learn jokes and expressions used in conversations."],
-["Natural English","Speak naturally in everyday situations."],
-["Fluent Conversation","Practice complete English conversations."]
+["Feelings & Personality","Learn happy, awkward, introvert and confident."],
+["Gen Z Slang","Understand casual English expressions."],
+["Humour","Learn jokes and funny expressions."],
+["Natural English","Practice natural everyday sentences."],
+["Fluent Conversation","Practice complete conversations."]
 ];
 
-let currentQuestion=0;
-const quiz=[
-{q:"What is the meaning of 'awkward'?",a:["Uncomfortable","Very happy","Very hungry"],correct:0},
+const quiz = [
+{q:"What does awkward mean?",a:["Uncomfortable","Very happy","Very hungry"],correct:0},
 {q:"Choose the correct sentence.",a:["She go to school.","She goes to school.","She going school."],correct:1},
-{q:"What does 'confident' mean?",a:["Afraid","Sure of yourself","Sleepy"],correct:1},
-{q:"What is the past tense of 'go'?",a:["Goed","Gone","Went"],correct:2},
-{q:"What does 'introvert' generally describe?",a:["Someone who prefers quieter or smaller social settings","A type of food","A school subject"],correct:0}
+{q:"What does confident mean?",a:["Afraid","Sure of yourself","Sleepy"],correct:1},
+{q:"What is the past tense of go?",a:["Goed","Gone","Went"],correct:2},
+{q:"What is an introvert?",a:["Someone who often prefers quieter or smaller social settings","A food","A subject"],correct:0}
 ];
+
+function showMessage(text){
+ document.getElementById("message").textContent=text;
+}
 
 async function signup(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
- if(!email||password.length<6){message("Enter an email and a password of at least 6 characters.");return;}
- message("Creating your account...");
+
+ if(!email || password.length<6){
+  showMessage("Enter a valid email and password of at least 6 characters.");
+  return;
+ }
+
+ showMessage("Creating account...");
+
  const {data,error}=await db.auth.signUp({email,password});
- if(error){message(error.message);return;}
- if(data.session){showDashboard();}
- else{message("Account created! Check your email for a confirmation link, then log in.");}
+
+ if(error){showMessage(error.message);return;}
+
+ if(data.session){
+  await openDashboard(data.session.user);
+ }else{
+  showMessage("Account created! Check your email for a confirmation link, then log in.");
+ }
 }
 
 async function login(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
- message("Logging in...");
- const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){message(error.message);return;}
- showDashboard();
-}
 
-function message(text){document.getElementById("message").textContent=text;}
+ if(!email || !password){
+  showMessage("Enter your email and password.");
+  return;
+ }
+
+ showMessage("Logging in...");
+
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+
+ if(error){showMessage(error.message);return;}
+
+ await openDashboard(data.user);
+}
 
 async function logout(){
  await db.auth.signOut();
+ currentUser=null;
  document.getElementById("dashboard").classList.add("hidden");
  document.getElementById("auth").classList.remove("hidden");
- message("You have logged out.");
+ showMessage("You have logged out.");
 }
 
-async function showDashboard(){
+async function openDashboard(user){
+ currentUser=user;
  document.getElementById("auth").classList.add("hidden");
  document.getElementById("dashboard").classList.remove("hidden");
- const {data:{user}}=await db.auth.getUser();
  document.getElementById("welcome").textContent="Welcome, "+user.email;
  await loadLessons();
  await loadWriting();
@@ -137,67 +167,113 @@ async function showDashboard(){
 }
 
 async function loadLessons(){
- const {data:completed}=await db.from("eda_lesson_completions")
- .select("lesson_number");
- const done=(completed||[]).map(x=>x.lesson_number);
- document.getElementById("lessons").innerHTML="";
+ const {data,error}=await db.from("eda_lesson_completions")
+ .select("lesson_number")
+ .eq("user_id",currentUser.id);
+
+ if(error){
+  document.getElementById("lessons").textContent=error.message;
+  return;
+ }
+
+ completedLessons=(data||[]).map(x=>x.lesson_number);
+ document.getElementById("progress").textContent=
+ completedLessons.length+" of 12 lessons completed";
+
+ const area=document.getElementById("lessons");
+ area.innerHTML="";
+
  lessonData.forEach((lesson,index)=>{
- const number=index+1;
- const div=document.createElement("div");
- div.className="lesson";
- const title=document.createElement("h3");
- title.textContent=number+". "+lesson[0];
- const description=document.createElement("p");
- description.textContent=lesson[1];
- description.className="small";
- const button=document.createElement("button");
- button.textContent=done.includes(number)?"Completed ✓":"Mark Complete";
- button.disabled=done.includes(number);
- button.onclick=()=>completeLesson(number,button);
- div.append(title,description,button);
- document.getElementById("lessons").appendChild(div);
+  const number=index+1;
+  const done=completedLessons.includes(number);
+
+  const div=document.createElement("div");
+  div.className="lesson";
+
+  const title=document.createElement("h3");
+  title.textContent=number+". "+lesson[0];
+
+  const description=document.createElement("p");
+  description.className="small";
+  description.textContent=lesson[1];
+
+  const button=document.createElement("button");
+  button.textContent=done?"Completed ✓":"Mark Complete";
+  button.disabled=done;
+  button.onclick=()=>completeLesson(number,button);
+
+  div.append(title,description,button);
+  area.appendChild(div);
  });
 }
 
 async function completeLesson(number,button){
  const {error}=await db.from("eda_lesson_completions")
- .insert({lesson_number:number});
- if(error){alert(error.message);return;}
+ .insert({user_id:currentUser.id,lesson_number:number});
+
+ if(error){
+  alert("Could not save lesson: "+error.message);
+  return;
+ }
+
+ completedLessons.push(number);
  button.textContent="Completed ✓";
  button.disabled=true;
+
+ document.getElementById("progress").textContent=
+ completedLessons.length+" of 12 lessons completed";
 }
 
 async function saveWriting(){
  const content=document.getElementById("writing").value;
- const {data:{user}}=await db.auth.getUser();
+
  const {error}=await db.from("eda_writing_practice").upsert({
- user_id:user.id,content,updated_at:new Date().toISOString()
+  user_id:currentUser.id,
+  content:content,
+  updated_at:new Date().toISOString()
  });
+
  document.getElementById("writingMessage").textContent=
- error?error.message:"Writing saved successfully!";
+ error?"Could not save: "+error.message:"Writing saved successfully! ✓";
 }
 
 async function loadWriting(){
- const {data:{user}}=await db.auth.getUser();
- const {data}=await db.from("eda_writing_practice")
- .select("content").eq("user_id",user.id).maybeSingle();
- if(data)document.getElementById("writing").value=data.content;
+ const {data,error}=await db.from("eda_writing_practice")
+ .select("content")
+ .eq("user_id",currentUser.id)
+ .maybeSingle();
+
+ if(error){
+  document.getElementById("writingMessage").textContent=error.message;
+  return;
+ }
+
+ if(data)document.getElementById("writing").value=data.content||"";
 }
 
 function showQuestion(){
+ answered=false;
  const q=quiz[currentQuestion];
+
  document.getElementById("question").textContent=q.q;
  document.getElementById("quizResult").textContent="";
+
  const area=document.getElementById("answers");
  area.innerHTML="";
+
  q.a.forEach((answer,index)=>{
- const button=document.createElement("button");
- button.textContent=answer;
- button.onclick=()=>{
- document.getElementById("quizResult").textContent=
- index===q.correct?"Correct! 🎉":"Try again!";
- };
- area.appendChild(button);
+  const button=document.createElement("button");
+  button.className="answer";
+  button.textContent=answer;
+
+  button.onclick=()=>{
+   if(answered)return;
+   answered=true;
+   document.getElementById("quizResult").textContent=
+   index===q.correct?"Correct! 🎉":"Not quite. Try the next question!";
+  };
+
+  area.appendChild(button);
  });
 }
 
@@ -206,8 +282,14 @@ function nextQuestion(){
  showQuestion();
 }
 
-db.auth.getSession().then(({data})=>{
- if(data.session)showDashboard();
+db.auth.getSession().then(async({data,error})=>{
+ if(error){
+  showMessage(error.message);
+  return;
+ }
+ if(data.session){
+  await openDashboard(data.session.user);
+ }
 });
 </script>
 </body>
