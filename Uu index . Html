@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#131322">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="English Duo">
+<title>English Duo Academy</title>
+<link id="app-icon" rel="apple-touch-icon">
+<link id="app-manifest" rel="manifest">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#0a0a12;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:90px;user-select:none}
+  input,textarea{user-select:text}
+  .app-shell{max-width:520px;margin:0 auto;min-height:100vh;background:#131322;box-shadow:0 0 40px rgba(0,0,0,.65);position:relative}
+  header{position:sticky;top:0;z-index:50;background:rgba(24,24,42,.96);backdrop-filter:blur(12px);padding:14px 16px;border-bottom:1px solid #262640;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  header h1{color:#a78bfa;font-size:18px;margin:0;display:flex;align-items:center;gap:6px}
+  .stats-row{display:flex;gap:6px;align-items:center}
+  .badge{background:#272744;color:#c4b5fd;padding:5px 9px;border-radius:20px;font-size:11.5px;font-weight:700;white-space:nowrap}
+  .badge-xp{background:rgba(250,204,21,.15);color:#fde047}
+  main{padding:15px}
+  .card{background:#1c1c30;padding:18px;border-radius:18px;margin-bottom:16px;border:1px solid #2a2a46}
+  h2{margin-top:0;font-size:18px;word-break:break-word}
+  h3{margin:14px 0 8px;font-size:15px;color:#ddd6fe}
+  input,textarea{width:100%;padding:13px 14px;margin:8px 0;background:#11111d;color:#fff;border:1px solid #38385c;border-radius:12px;font-size:15px}
+  input:focus,textarea:focus{outline:none;border-color:#8b5cf6}
+  button{background:#8b5cf6;color:#fff;border:0;border-radius:12px;padding:11px 15px;font-size:14px;font-weight:600;cursor:pointer;transition:transform .1s,background .2s}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .btn-full{width:100%;margin-top:8px}
+  .secondary-btn{background:#2d2d4a;color:#e2e8f0}
+  .filter-bar{display:flex;gap:8px;margin-bottom:12px}
+  .filter-btn{flex:1;padding:8px;font-size:12px;background:#161626;color:#a1a1bd;border:1px solid #2c2c4a}
+  .filter-btn.active{background:#2d2654;color:#c4b5fd;border-color:#8b5cf6}
+  .audio-btn{background:#272744;color:#a78bfa;padding:7px 11px;font-size:12px;border-radius:9px;flex-shrink:0}
+  .mic-btn{background:#172554;border:1px solid #3b82f6;color:#93c5fd;width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .mic-btn.listening{background:#7f1d1d;border-color:#ef4444;color:#fca5a5}
+  .small{color:#a1a1bd;font-size:13px;line-height:1.5}
+  .hidden{display:none!important}
+  .progress-track{width:100%;height:9px;background:#11111d;border-radius:10px;overflow:hidden;margin:10px 0 14px}
+  .progress-fill{height:100%;background:linear-gradient(90deg,#8b5cf6,#ec4899);width:0;transition:width .3s ease}
+  .lesson-item{background:#161626;border:1px solid #282842;border-radius:14px;padding:13px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}
+  .lesson-item:active{background:#1f1f35}
+  .lesson-info h3{margin:0 0 4px;font-size:15px;color:#f3f4f6}
+  .status-pill{font-size:11px;padding:5px 9px;border-radius:8px;white-space:nowrap;font-weight:700}
+  .status-done{background:rgba(16,185,129,.15);color:#34d399}
+  .status-open{background:rgba(139,92,246,.2);color:#c4b5fd}
+  .notes-box{background:#151526;border-left:4px solid #8b5cf6;padding:13px 14px;border-radius:10px;margin:12px 0 16px;font-size:14px;line-height:1.6;color:#e2e8f0}
+  .dialogue-box{background:#141829;border:1px solid #263052;padding:13px 14px;border-radius:12px;margin:14px 0;font-size:13.5px;line-height:1.65;color:#cbd5e1}
+  .phrase-row{background:#131322;padding:12px;border-radius:12px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #25253e}
+  .phrase-en{font-weight:700;color:#fff;font-size:14.5px}
+  .phrase-hi{color:#a1a1bd;font-size:12.5px;margin-top:3px}
+  .practice-box{background:#161628;border:1px dashed #4c4c7a;padding:14px;border-radius:12px;margin:14px 0}
+  .answer{display:block;width:100%;text-align:left;margin-bottom:8px;background:#25253e}
+  .flashcard{background:linear-gradient(145deg,#232340,#19192e);border:1px solid #3c3c66;border-radius:16px;padding:24px 18px;text-align:center;min-height:145px;display:flex;flex-direction:column;justify-content:center;cursor:pointer;margin:12px 0}
+  .builder-slot{min-height:50px;background:#11111d;border:1px solid #38385c;border-radius:12px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .word-bank{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .word-chip{background:#282846;color:#fff;padding:8px 12px;border-radius:10px;font-size:13.5px;font-weight:600}
+  .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:rgba(22,22,38,.98);backdrop-filter:blur(12px);border-top:1px solid #2a2a46;display:flex;justify-content:space-around;padding:8px 0 12px;z-index:100}
+  .nav-btn{background:none;color:#8e8ea8;padding:4px 6px;font-size:10.5px;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:8px}
+  .nav-btn span.icon{font-size:18px}
+  .nav-btn.active{color:#a78bfa}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <h1>🎓 English Duo</h1>
+    <div class="stats-row">
+      <span id="xpBadge" class="badge badge-xp">⚡ 0 XP</span>
+      <span id="headerBadge" class="badge">0/18</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="auth" class="card">
+      <h2>Welcome Students 👋</h2>
+      <p class="small">Log in or create an account to unlock all 18 lessons, flashcards, sentence builder, and cloud progress.</p>
+      <input id="email" type="email" placeholder="Email address">
+      <input id="password" type="password" placeholder="Password (min 6 characters)">
+      <button class="btn-full" onclick="login()">Login</button>
+      <button class="btn-full secondary-btn" onclick="signup()">Create New Account</button>
+      <p id="message" class="small" style="margin-top:10px;color:#f87171"></p>
+    </section>
+
+    <div id="appScreens" class="hidden">
+      <section id="tab-lessons">
+        <div id="lessonsListView">
+          <div class="card">
+            <h2>📚 All 18 English Lessons</h2>
+            <p id="progressText" class="small">0 of 18 lessons completed (0%)</p>
+            <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+            <input id="lessonSearch" type="text" placeholder="🔍 Search lesson (e.g., Tense, Interview, Slang)..." oninput="renderLessonsList()">
+            <div class="filter-bar">
+              <button id="filterAll" class="filter-btn active" onclick="setLessonFilter('all', this)">All (18)</button>
+              <button id="filterPending" class="filter-btn" onclick="setLessonFilter('pending', this)">Pending</button>
+              <button id="filterDone" class="filter-btn" onclick="setLessonFilter('done', this)">Completed</button>
+            </div>
+            <div id="lessonsContainer"></div>
+          </div>
+        </div>
+
+        <div id="lessonReaderView" class="card hidden">
+          <button class="secondary-btn" onclick="closeLesson()" style="margin-bottom:14px">← Back to All Lessons</button>
+          <h2 id="viewerTitle" style="color:#a78bfa;margin-bottom:4px"></h2>
+          <p id="viewerDesc" class="small" style="margin-bottom:12px"></p>
+          <h3>📖 Detailed Lesson Notes</h3>
+          <div id="viewerNotes" class="notes-box"></div>
+          <h3>🔊 Key Phrases & Audio Pronunciation</h3>
+          <div id="viewerPhrases"></div>
+          <h3>💬 Real-Life Conversation Example</h3>
+          <div id="viewerDialogue" class="dialogue-box"></div>
+          <div class="practice-box">
+            <div style="font-size:12px;color:#38bdf8;font-weight:700;margin-bottom:6px">🎤 SPEAKING PRACTICE</div>
+            <div class="small">Speak aloud clearly: <b id="speakTarget" style="color:#fff"></b></div>
+            <button id="micBtn" class="mic-btn" onclick="startSpeakingCheck()">🎤 Tap to Speak & Check</button>
+            <div id="speakResult" class="small" style="margin-top:8px;font-weight:700"></div>
+          </div>
+          <div id="viewerQuestions" class="practice-box"></div>
+          <button id="viewerCompleteBtn" class="btn-full">Mark Lesson Complete (+50 XP) ✓</button>
+        </div>
+      </section>
+
+      <section id="tab-practice" class="hidden">
+        <div class="card">
+          <h2>🃏 Smart Flashcards</h2>
+          <p class="small">Tap the card to flip between English and Hindi meaning.</p>
+          <div id="flashcardBox" class="flashcard" onclick="flipCard()">
+            <div id="cardFront" style="font-size:18px;font-weight:700;color:#fff"></div>
+            <div id="cardBack" class="small hidden" style="margin-top:10px;font-size:14px;color:#c4b5fd"></div>
+            <div class="small" style="margin-top:12px;font-size:11px;color:#8e8ea8">Tap card to flip</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="secondary-btn" style="flex:1" onclick="speakCurrentCard()">🔊 Listen</button>
+            <button style="flex:1" onclick="nextCard()">Next Card →</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>🧩 Sentence Builder</h2>
+          <p id="builderHint" class="small"></p>
+          <div id="builderSelected" class="builder-slot"></div>
+          <div id="builderBank" class="word-bank"></div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="secondary-btn" style="flex:1" onclick="resetBuilder()">Clear</button>
+            <button style="flex:1" onclick="checkBuilder()">Check Sentence</button>
+          </div>
+          <p id="builderResult" class="small" style="margin-top:10px;font-weight:700"></p>
+          <button class="btn-full secondary-btn" onclick="nextBuilderSentence()">Next Sentence Puzzle →</button>
+        </div>
+      </section>
+
+      <section id="tab-writing" class="card hidden">
+        <h2>✍️ Daily Writing Journal</h2>
+        <p class="small">Write 4–5 English sentences every day using words from your lessons. Saves to your account.</p>
+        <textarea id="writing" rows="8" placeholder="Example: Today I completed a new lesson and practiced speaking aloud..."></textarea>
+        <button class="btn-full" onclick="saveWriting()">Save Writing (+20 XP)</button>
+        <p id="writingMessage" class="small" style="margin-top:10px;color:#34d399"></p>
+      </section>
+
+      <section id="tab-quiz" class="card hidden">
+        <h2>🧠 Full Course Quiz</h2>
+        <p class="small" id="quizCounter">Question 1 of 14</p>
+        <p id="question" style="font-size:16px;font-weight:700;margin:14px 0"></p>
+        <div id="answers"></div>
+        <p id="quizResult" style="font-weight:700;margin-top:10px"></p>
+        <button class="btn-full secondary-btn" onclick="nextQuestion()">Next Question →</button>
+      </section>
+
+      <section id="tab-profile" class="card hidden">
+        <h2>👤 Student Profile</h2>
+        <p class="small">Account:</p>
+        <p id="profileEmail" style="font-weight:700;word-break:break-all;color:#c4b5fd"></p>
+        <p id="profileStats" class="small" style="color:#fde047;font-weight:700"></p>
+        <hr style="border:0;border-top:1px solid #2a2a46;margin:16px 0">
+        <h3 style="margin-top:0">📲 Install as a Real Phone App</h3>
+        <p class="small">
+          1. Open this link in <b>Chrome</b> (Android) या <b>Safari</b> (iPhone).<br>
+          2. Tap the menu (<b>⋮</b> या <b>Share</b>).<br>
+          3. Tap <b>"Add to Home Screen"</b> या <b>"Install App"</b>.
+        </p>
+        <button class="btn-full secondary-btn" onclick="logout()" style="margin-top:14px;color:#f87171">Logout</button>
+      </section>
+    </div>
+  </main>
+
+  <nav id="bottomNav" class="bottom-nav hidden">
+    <button class="nav-btn active" onclick="switchTab('lessons', this)"><span class="icon">📚</span><span>Lessons</span></button>
+    <button class="nav-btn" onclick="switchTab('practice', this)"><span class="icon">🧩</span><span>Practice</span></button>
+    <button class="nav-btn" onclick="switchTab('writing', this)"><span class="icon">✍️</span><span>Writing</span></button>
+    <button class="nav-btn" onclick="switchTab('quiz', this)"><span class="icon">🧠</span><span>Quiz</span></button>
+    <button class="nav-btn" onclick="switchTab('profile', this)"><span class="icon">👤</span><span>Profile</span></button>
+  </nav>
+</div>
+
+<script src="lessons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
+  
