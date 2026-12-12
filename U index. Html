@@ -1,0 +1,432 @@
+(function setupAppIconAndManifest() {
+  const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="110" fill="#8b5cf6"/>
+    <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="260">🎓</text>
+  </svg>`;
+  const iconUrl = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgIcon)));
+  document.getElementById("app-icon").href = iconUrl;
+
+  const manifest = {
+    name: "English Duo Academy",
+    short_name: "English Duo",
+    start_url: window.location.href,
+    display: "standalone",
+    background_color: "#131322",
+    theme_color: "#131322",
+    icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml" }]
+  };
+  const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+  document.getElementById("app-manifest").href = URL.createObjectURL(manifestBlob);
+})();
+
+const SUPABASE_URL = "https://cxwodnxnnxzftslsibwc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_yrxP8hN5TUVXJ61uHFtkkA_OqxpTgoc";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let completedLessons = [];
+let xpPoints = 0;
+let currentQuestion = 0;
+let answered = false;
+let currentSpeakPhrase = "";
+let lessonFilter = "all";
+
+const flashcards = [
+  { en: "Confident", hi: "आत्मविश्वासी (Sure of yourself)" },
+  { en: "Awkward", hi: "अजीब या संकोची स्थिति (Uncomfortable)" },
+  { en: "Introvert", hi: "अंतर्मुखी (Prefers quieter settings)" },
+  { en: "No cap", hi: "सच में / बिना झूठ के (For real)" },
+  { en: "A piece of cake", hi: "बहुत आसान काम (Very easy)" },
+  { en: "Exhausted", hi: "बहुत थका हुआ (Very tired)" },
+  { en: "Reliable", hi: "भरोसेमंद (Trustworthy)" },
+  { en: "Consistency", hi: "निरंतरता (Regular practice)" }
+];
+let cardIndex = 0;
+let cardFlipped = false;
+
+const sentencePuzzles = [
+  { hi: "मैं हर सुबह अंग्रेज़ी का अभ्यास करता हूँ।", words: ["practice", "every", "I", "English", "morning."], answer: "I practice English every morning." },
+  { hi: "क्या आप थोड़ा धीरे बोल सकते हैं?", words: ["slower,", "you", "Could", "speak", "please?"], answer: "Could you speak slower, please?" },
+  { hi: "मैं कल बाज़ार गया था।", words: ["market", "went", "the", "I", "yesterday."], answer: "I went to the market yesterday." },
+  { hi: "हम कल शाम को बात करेंगे।", words: ["talk", "will", "evening.", "We", "tomorrow"], answer: "We will talk tomorrow evening." }
+];
+let puzzleIndex = 0;
+let selectedWords = [];
+
+const quiz = [
+  { q: "What does 'awkward' mean?", a: ["Uncomfortable or clumsy", "Very happy", "Very hungry"], correct: 0 },
+  { q: "Choose the correct Present Tense sentence.", a: ["She go to school.", "She goes to school.", "She going school."], correct: 1 },
+  { q: "What is the past tense of 'go'?", a: ["Goed", "Gone", "Went"], correct: 2 },
+  { q: "What is an 'introvert'?", a: ["Someone who prefers quieter settings", "A type of food", "A school subject"], correct: 0 },
+  { q: "Which word is a verb in 'They speak English'?", a: ["They", "speak", "English"], correct: 1 },
+  { q: "What does 'No cap' mean in slang?", a: ["No lie / For real", "No hat", "No time"], correct: 0 },
+  { q: "What does 'a piece of cake' mean?", a: ["Something very easy", "A heavy meal", "A difficult test"], correct: 0 },
+  { q: "Choose a natural way to say 'I am very tired'.", a: ["I'm exhausted.", "I am full tired.", "I have much sleep."], correct: 0 },
+  { q: "Fill in the blank: 'Our meeting is ___ Monday.'", a: ["on", "in", "at"], correct: 0 },
+  { q: "Fill in the blank: 'The class starts ___ 7:00 PM.'", a: ["at", "on", "in"], correct: 0 },
+  { q: "What do you say when phone signal is weak?", a: ["Your voice is breaking up.", "Your voice is broken.", "Stop talking."], correct: 0 },
+  { q: "Which is the polite way to order food?", a: ["I'd like a soup, please.", "Give me soup.", "Want soup now."], correct: 0 },
+  { q: "What does 'pros and cons' mean?", a: ["Advantages and disadvantages", "Friends and family", "Day and night"], correct: 0 },
+  { q: "Which connector word is best to conclude a story?", a: ["Finally", "First", "Meanwhile"], correct: 0 }
+];
+
+function addXP(amount) {
+  xpPoints += amount;
+  if (currentUser) localStorage.setItem("eda_xp_" + currentUser.id, String(xpPoints));
+  updateStatsUI();
+}
+
+function updateStatsUI() {
+  document.getElementById("xpBadge").textContent = `⚡ ${xpPoints} XP`;
+  document.getElementById("profileStats").textContent = `Total XP Earned: ${xpPoints} XP | Completed: ${completedLessons.length}/${lessonData.length}`;
+}
+
+function speakText(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  let cleanText = text;
+  if (text.includes("→")) cleanText = text.split("→")[1].replace(/Say/i, "").replace(/['"]/g, "").trim();
+  else if (text.includes(":")) cleanText = text.split(":").slice(1).join(":").trim();
+  const utterance = new SpeechSynthesisUtterance(cleanText);
+  utterance.lang = "en-US";
+  utterance.rate = 0.92;
+  window.speechSynthesis.speak(utterance);
+}
+
+function startSpeakingCheck() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const resultEl = document.getElementById("speakResult");
+  const btn = document.getElementById("micBtn");
+  if (!SpeechRecognition) {
+    resultEl.style.color = "#f87171";
+    resultEl.textContent = "Speech recognition works best in Chrome / Android / Safari.";
+    return;
+  }
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.interimResults = false;
+  btn.classList.add("listening");
+  btn.textContent = "🔴 Listening... Speak now!";
+  resultEl.textContent = "";
+
+  recognition.onresult = (event) => {
+    const spoken = event.results[0][0].transcript;
+    const targetWords = currentSpeakPhrase.toLowerCase().replace(/[^a-z0-9 ]/g, "").split(" ").filter(Boolean);
+    const spokenClean = spoken.toLowerCase().replace(/[^a-z0-9 ]/g, "");
+    const matched = targetWords.filter(w => spokenClean.includes(w)).length;
+    if (matched >= Math.max(1, Math.ceil(targetWords.length * 0.5))) {
+      resultEl.style.color = "#34d399";
+      resultEl.textContent = `✅ Heard: "${spoken}" — Nice pronunciation! (+10 XP)`;
+      addXP(10);
+    } else {
+      resultEl.style.color = "#fbbf24";
+      resultEl.textContent = `🗣️ Heard: "${spoken}" — Try speaking closer to the target line.`;
+    }
+  };
+  recognition.onerror = () => {
+    resultEl.style.color = "#f87171";
+    resultEl.textContent = "❌ Please allow microphone permission and try again.";
+  };
+  recognition.onend = () => {
+    btn.classList.remove("listening");
+    btn.textContent = "🎤 Tap to Speak & Check";
+  };
+  recognition.start();
+}
+
+function renderFlashcard() {
+  const card = flashcards[cardIndex];
+  cardFlipped = false;
+  document.getElementById("cardFront").textContent = card.en;
+  document.getElementById("cardBack").textContent = card.hi;
+  document.getElementById("cardBack").classList.add("hidden");
+}
+function flipCard() {
+  cardFlipped = !cardFlipped;
+  document.getElementById("cardBack").classList.toggle("hidden", !cardFlipped);
+}
+function speakCurrentCard() { speakText(flashcards[cardIndex].en); }
+function nextCard() { cardIndex = (cardIndex + 1) % flashcards.length; renderFlashcard(); }
+
+function renderBuilder() {
+  selectedWords = [];
+  document.getElementById("builderHint").textContent = `Translate: "${sentencePuzzles[puzzleIndex].hi}"`;
+  document.getElementById("builderResult").textContent = "";
+  renderBuilderSlots();
+}
+function renderBuilderSlots() {
+  const puzzle = sentencePuzzles[puzzleIndex];
+  const selArea = document.getElementById("builderSelected");
+  const bankArea = document.getElementById("builderBank");
+  selArea.innerHTML = "";
+  bankArea.innerHTML = "";
+  selectedWords.forEach((wObj, idx) => {
+    const chip = document.createElement("button");
+    chip.className = "word-chip";
+    chip.textContent = wObj.word;
+    chip.onclick = () => { selectedWords.splice(idx, 1); renderBuilderSlots(); };
+    selArea.appendChild(chip);
+  });
+  const used = new Set(selectedWords.map(x => x.origIdx));
+  puzzle.words.forEach((word, origIdx) => {
+    if (used.has(origIdx)) return;
+    const chip = document.createElement("button");
+    chip.className = "word-chip secondary-btn";
+    chip.textContent = word;
+    chip.onclick = () => { selectedWords.push({ word, origIdx }); renderBuilderSlots(); };
+    bankArea.appendChild(chip);
+  });
+}
+function resetBuilder() { selectedWords = []; document.getElementById("builderResult").textContent = ""; renderBuilderSlots(); }
+function checkBuilder() {
+  const puzzle = sentencePuzzles[puzzleIndex];
+  const formed = selectedWords.map(x => x.word).join(" ");
+  const res = document.getElementById("builderResult");
+  if (formed === puzzle.answer) {
+    res.style.color = "#34d399";
+    res.textContent = "🎉 Perfect sentence! (+15 XP)";
+    addXP(15);
+  } else {
+    res.style.color = "#f87171";
+    res.textContent = `Correct sentence: "${puzzle.answer}"`;
+  }
+}
+function nextBuilderSentence() { puzzleIndex = (puzzleIndex + 1) % sentencePuzzles.length; renderBuilder(); }
+
+function switchTab(tabName, btnElement) {
+  ['lessons', 'practice', 'writing', 'quiz', 'profile'].forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
+  document.getElementById('tab-' + tabName).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btnElement) btnElement.classList.add('active');
+  if (tabName === 'lessons') closeLesson();
+  if (tabName === 'practice') { renderFlashcard(); renderBuilder(); }
+}
+
+function setLessonFilter(mode, btnEl) {
+  lessonFilter = mode;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btnEl.classList.add('active');
+  renderLessonsList();
+}
+
+function showMessage(text, isSuccess = false) {
+  const el = document.getElementById("message");
+  el.style.color = isSuccess ? "#34d399" : "#f87171";
+  el.textContent = text;
+}
+
+async function signup() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  if (!email || password.length < 6) { showMessage("Enter a valid email and password of at least 6 characters."); return; }
+  showMessage("Creating account...", true);
+  const {data, error} = await db.auth.signUp({email, password});
+  if (error) { showMessage(error.message); return; }
+  if (data.session) await openDashboard(data.session.user);
+  else showMessage("Account created! Check your email for a confirmation link, then log in.", true);
+}
+
+async function login() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  if (!email || !password) { showMessage("Enter your email and password."); return; }
+  showMessage("Logging in...", true);
+  const {data, error} = await db.auth.signInWithPassword({email, password});
+  if (error) { showMessage(error.message); return; }
+  await openDashboard(data.user);
+}
+
+async function logout() {
+  await db.auth.signOut();
+  currentUser = null;
+  document.getElementById("appScreens").classList.add("hidden");
+  document.getElementById("bottomNav").classList.add("hidden");
+  document.getElementById("auth").classList.remove("hidden");
+  showMessage("You have logged out.", true);
+}
+
+async function openDashboard(user) {
+  currentUser = user;
+  xpPoints = Number(localStorage.getItem("eda_xp_" + user.id) || "0");
+  document.getElementById("auth").classList.add("hidden");
+  document.getElementById("appScreens").classList.remove("hidden");
+  document.getElementById("bottomNav").classList.remove("hidden");
+  document.getElementById("profileEmail").textContent = user.email;
+  await loadLessons();
+  await loadWriting();
+  showQuestion();
+  updateStatsUI();
+}
+
+async function loadLessons() {
+  const {data, error} = await db.from("eda_lesson_completions").select("lesson_number").eq("user_id", currentUser.id);
+  if (error) { document.getElementById("lessonsContainer").textContent = error.message; return; }
+  completedLessons = (data || []).map(x => x.lesson_number);
+  renderLessonsList();
+  updateStatsUI();
+}
+
+function renderLessonsList() {
+  const total = lessonData.length;
+  const count = completedLessons.length;
+  const percent = Math.round((count / total) * 100);
+  const query = (document.getElementById("lessonSearch").value || "").trim().toLowerCase();
+  document.getElementById("progressText").textContent = `${count} of ${total} lessons completed (${percent}%)`;
+  document.getElementById("headerBadge").textContent = `${count}/${total}`;
+  document.getElementById("progressBar").style.width = `${percent}%`;
+
+  const area = document.getElementById("lessonsContainer");
+  area.innerHTML = "";
+  let shown = 0;
+
+  lessonData.forEach((lesson, index) => {
+    const number = index + 1;
+    const done = completedLessons.includes(number);
+    if (lessonFilter === "done" && !done) return;
+    if (lessonFilter === "pending" && done) return;
+    if (query && !lesson.title.toLowerCase().includes(query) && !lesson.desc.toLowerCase().includes(query)) return;
+    shown++;
+    const item = document.createElement("div");
+    item.className = "lesson-item";
+    item.onclick = () => openLesson(number);
+    item.innerHTML = `<div class="lesson-info"><h3>${number}. ${lesson.title}</h3><div class="small">${lesson.desc}</div></div><span class="status-pill ${done ? 'status-done' : 'status-open'}">${done ? '✓ Done' : 'Open →'}</span>`;
+    area.appendChild(item);
+  });
+  if (shown === 0) area.innerHTML = `<p class="small" style="text-align:center;padding:12px;">No matching lessons found.</p>`;
+}
+
+function openLesson(number) {
+  const lesson = lessonData[number - 1];
+  const done = completedLessons.includes(number);
+  currentSpeakPhrase = lesson.speak;
+  document.getElementById("lessonsListView").classList.add("hidden");
+  document.getElementById("lessonReaderView").classList.remove("hidden");
+  window.scrollTo(0, 0);
+
+  document.getElementById("viewerTitle").textContent = `${number}. ${lesson.title}`;
+  document.getElementById("viewerDesc").textContent = lesson.desc;
+  document.getElementById("viewerNotes").innerHTML = lesson.notes;
+  document.getElementById("viewerDialogue").innerHTML = lesson.dialogue;
+  document.getElementById("speakTarget").textContent = `"${lesson.speak}"`;
+  document.getElementById("speakResult").textContent = "";
+
+  const phrasesArea = document.getElementById("viewerPhrases");
+  phrasesArea.innerHTML = "";
+  lesson.phrases.forEach(p => {
+    const row = document.createElement("div");
+    row.className = "phrase-row";
+    const textDiv = document.createElement("div");
+    textDiv.innerHTML = `<div class="phrase-en">${p.en}</div><div class="phrase-hi">${p.hi}</div>`;
+    const audioBtn = document.createElement("button");
+    audioBtn.className = "audio-btn";
+    audioBtn.innerHTML = "🔊 Listen";
+    audioBtn.onclick = () => speakText(p.en);
+    row.append(textDiv, audioBtn);
+    phrasesArea.appendChild(row);
+  });
+
+  const qArea = document.getElementById("viewerQuestions");
+  qArea.innerHTML = `<div style="font-size:12px;color:#a78bfa;font-weight:bold;margin-bottom:8px;">🧠 LESSON PRACTICE QUESTIONS</div>`;
+  lesson.questions.forEach((item, qIdx) => {
+    const qBlock = document.createElement("div");
+    qBlock.style.marginBottom = qIdx < lesson.questions.length - 1 ? "14px" : "0";
+    const qText = document.createElement("div");
+    qText.style.fontWeight = "bold";
+    qText.style.fontSize = "14px";
+    qText.style.marginBottom = "8px";
+    qText.textContent = item.q;
+    qBlock.appendChild(qText);
+
+    const feedback = document.createElement("div");
+    feedback.className = "small";
+    feedback.style.fontWeight = "bold";
+    feedback.style.marginTop = "4px";
+    let qDone = false;
+
+    item.options.forEach((opt, optIdx) => {
+      const btn = document.createElement("button");
+      btn.className = "answer";
+      btn.textContent = opt;
+      btn.onclick = () => {
+        if (optIdx === item.correct) {
+          feedback.style.color = "#34d399";
+          if (!qDone) { qDone = true; addXP(10); feedback.textContent = "🎉 Correct! (+10 XP)"; }
+          else feedback.textContent = "🎉 Correct!";
+        } else {
+          feedback.style.color = "#f87171";
+          feedback.textContent = "❌ Try another option.";
+        }
+      };
+      qBlock.appendChild(btn);
+    });
+    qBlock.appendChild(feedback);
+    qArea.appendChild(qBlock);
+  });
+
+  const completeBtn = document.getElementById("viewerCompleteBtn");
+  completeBtn.textContent = done ? "Lesson Completed ✓" : "Mark Lesson Complete (+50 XP) ✓";
+  completeBtn.disabled = done;
+  completeBtn.onclick = () => completeLesson(number);
+}
+
+function closeLesson() {
+  window.speechSynthesis.cancel();
+  document.getElementById("lessonReaderView").classList.add("hidden");
+  document.getElementById("lessonsListView").classList.remove("hidden");
+}
+
+async function completeLesson(number) {
+  if (completedLessons.includes(number)) return;
+  const {error} = await db.from("eda_lesson_completions").insert({user_id: currentUser.id, lesson_number: number});
+  if (error) { alert("Could not save lesson: " + error.message); return; }
+  completedLessons.push(number);
+  addXP(50);
+  renderLessonsList();
+  const btn = document.getElementById("viewerCompleteBtn");
+  btn.textContent = "Lesson Completed ✓";
+  btn.disabled = true;
+}
+
+async function saveWriting() {
+  const content = document.getElementById("writing").value;
+  const {error} = await db.from("eda_writing_practice").upsert({ user_id: currentUser.id, content: content, updated_at: new Date().toISOString() });
+  const msg = document.getElementById("writingMessage");
+  msg.style.color = error ? "#f87171" : "#34d399";
+  if (!error) addXP(20);
+  msg.textContent = error ? "Could not save: " + error.message : "Writing saved to cloud! (+20 XP) ✓";
+}
+
+async function loadWriting() {
+  const {data} = await db.from("eda_writing_practice").select("content").eq("user_id", currentUser.id).maybeSingle();
+  if (data) document.getElementById("writing").value = data.content || "";
+}
+
+function showQuestion() {
+  answered = false;
+  const q = quiz[currentQuestion];
+  document.getElementById("quizCounter").textContent = `Question ${currentQuestion + 1} of ${quiz.length}`;
+  document.getElementById("question").textContent = q.q;
+  document.getElementById("quizResult").textContent = "";
+  const area = document.getElementById("answers");
+  area.innerHTML = "";
+  q.a.forEach((answer, index) => {
+    const button = document.createElement("button");
+    button.className = "answer";
+    button.textContent = answer;
+    button.onclick = () => {
+      if (answered) return;
+      answered = true;
+      const res = document.getElementById("quizResult");
+      if (index === q.correct) { res.style.color = "#34d399"; res.textContent = "Correct! (+15 XP) 🎉"; addXP(15); }
+      else { res.style.color = "#f87171"; res.textContent = "Not quite. Try the next question!"; }
+    };
+    area.appendChild(button);
+  });
+}
+
+function nextQuestion() { currentQuestion = (currentQuestion + 1) % quiz.length; showQuestion(); }
+
+db.auth.getSession().then(async({data, error}) => {
+  if (error) { showMessage(error.message); return; }
+  if (data.session) await openDashboard(data.session.user);
+});
